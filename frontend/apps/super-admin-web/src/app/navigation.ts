@@ -1,3 +1,5 @@
+import type { MasterTabId } from "../features/masters/types";
+
 export type SuperAdminSectionId =
   | "dashboard"
   | "masters"
@@ -8,6 +10,24 @@ export type SuperAdminSectionId =
   | "subscriptions"
   | "reports"
   | "settings";
+
+export interface MasterNavItem {
+  id: MasterTabId;
+  label: string;
+}
+
+export const MASTER_SUB_NAV: MasterNavItem[] = [
+  { id: "resort-types", label: "Resort Types" },
+  { id: "payment-methods", label: "Payment Methods" },
+  { id: "tenure", label: "Tenure" },
+  { id: "food-types", label: "Food Types" },
+  { id: "service-categories", label: "Service Categories" },
+  { id: "geography", label: "Geography & Pincode" },
+  { id: "plans", label: "Subscription Plans" },
+  { id: "roles", label: "Roles & Designations" },
+  { id: "departments", label: "Departments" },
+  { id: "tax-mapping", label: "Tax Mapping" },
+];
 
 export interface NavItem {
   id: SuperAdminSectionId;
