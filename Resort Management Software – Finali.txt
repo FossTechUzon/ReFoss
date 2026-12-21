@@ -1,0 +1,365 @@
+Resort Management Software – Finalized System Specification v1.0
+Aapke latest decisions ko existing requirements ke saath merge karke system specification update kar diya hai.
+
+Ab humare software ka main concept hoga:
+
+Multi-Tenant Resort Management SaaS Platform with Online Booking, Subscription Management, Digital Tickets, RFID Access, Wallet and POS.
+
+Is specification ko future database design, API development aur UI development ka base banaya ja sakta hai.
+1. Finalized business rules
+Business structure
+Finalized
+
+Multiple clients → Multiple resorts → Multiple branches.
+
+Client registration
+
+Resort owners can register through the website, select a subscription and pay online. Approval can be automatic or manual depending on platform configuration.
+
+Customer booking
+
+Online website, mobile application and resort walk-in booking.
+
+Digital ticket
+
+One unique booking-level barcode per confirmed booking.
+
+RFID assignment
+
+Every guest receives an individual RFID wristband at check-in.
+
+Food access
+
+Included food entitlement and paid food purchases.
+
+Employee roles
+
+Predefined roles and custom roles with configurable permissions.
+
+Device support
+
+Responsive web POS and dedicated Windows POS.
+
+2. Complete application ecosystem
+System mein different users ke liye separate interfaces honge, lekin backend aur database common rahenge.
+Super Admin Portal
+
+Platform, clients, subscriptions, approvals
+
+Owner / Admin Portal
+
+Resorts, branches, employees, operations
+
+
+Employee Portal
+
+Role-specific operations
+
+
+Customer Website
+
+Resort discovery and booking
+
+
+Customer Mobile App
+
+Booking, tickets and history
+
+
+
+POS & Hardware Applications
+
+Web POS · Windows POS · Barcode Scanner · RFID Reader · Gate Devices
+
+ASP.NET Core Backend API
+
+Central business logic and authorization
+
+Microsoft SQL Server
+
+Central database with tenant isolation
+
+
+3. Final Super Admin menu structure
+Menu	Submenus
+Dashboard	Platform overview, revenue, active clients
+Client Applications	New registrations, pending approval, rejected, approved
+Client Management	All clients, client details, activate, suspend
+Resort Management	All resorts, add resort, resort configuration
+Branch Management	All branches, branch assignment
+Subscription Plans	Create plans, pricing, features, limits
+Subscriptions	Active, pending, expired, renewal, upgrade
+Subscription Payments	Payments, invoices, failed transactions
+User Management	Platform users, client admins
+Module Management	Booking, RFID, POS, wallet, food
+License Management	Device and software licenses
+Device Management	Registered devices, status, assignments
+Reports	Revenue, bookings, clients, subscription reports
+Support	Tickets, issues, client assistance
+Notifications	Email, SMS, announcements
+Audit Logs	Platform and admin activity
+Settings	Payment gateway, platform settings, integrations
+Client approval system
+Approval ke liye do configurable modes:
+- Automatic: Successful subscription payment aur required verification ke baad account activate.
+- Manual: Application Super Admin queue mein jayegi; approval ke baad account activate hoga.
+Suggested application statuses:
+Draft
+  ↓
+Submitted
+  ↓
+Payment Pending / Paid
+  ↓
+Pending Approval
+  ↓
+Approved / Rejected
+  ↓
+Active / Suspended
+
+
+Approval decision aur payment status separate fields honge.
+4. Final Resort Admin menu structure
+Main Menu	Submenus
+Dashboard	Overview, daily operations, revenue
+Resort Management	Profile, branches, timings
+Employee Management	Employees, attendance, shifts
+Roles & Permissions	Predefined roles, custom roles, permission matrix
+Booking Management	Online, walk-in, group, cancellation
+Booking Calendar	Monthly, weekly, daily capacity
+Package Management	Packages, pricing, inclusions
+Guest Management	Guest profile, history, visit records
+Check-in / Check-out	Booking verification, active guests, checkout
+RFID Management	Bands, assignment, activation, lost bands
+Wallet Management	Recharge, balance, refunds, ledger
+Food Management	Categories, items, package food entitlement
+POS Management	Sales, billing, payment, counter management
+Payment Management	Payment history, refunds, invoices
+Device Management	Readers, scanners, POS, gates, printers
+Reports	Booking, revenue, RFID, food, wallet
+Notifications	Customer and employee notifications
+Audit Logs	Operational activities
+Settings	Taxes, policies, configurations
+5. Final customer journey
+A. Customer booking
+davidtomaseti.com
+
+
+Customer website or application open karega.
+1. Resort select karega.
+2. Branch select karega, if applicable.
+3. Visit date select karega.
+4. Available package select karega.
+5. Guest count enter karega.
+6. Food preference select karega.
+7. Guest details fill karega.
+8. Payment complete karega.
+9. Booking confirm hogi.
+10. Unique booking-level QR/barcode generate hoga.
+Important ticket rule
+Finalized
+ One booking = One QR/barcode.
+
+Booking ke andar multiple guests ho sakte hain. QR scan karne par complete booking aur guest list display hogi.
+Example digital booking ticket
+BOOKING CONFIRMED
+Sample ticket – illustrative only
+
+
+Booking ID: RST-2026-00125
+Guests
+
+4
+
+Package
+
+Premium
+
+Food
+
+Lunch Included
+
+Payment
+Paid
+
+
+Customer can show this booking ticket from the app, website or printed copy.
+
+B. Resort arrival and barcode scanning
+hoteltechinsight.com
+
+
+Employee receptionist dashboard open karega.
+1. Customer ticket show karega.
+2. Employee barcode scanner se QR scan karega.
+3. Backend booking ID/token identify karega.
+4. Booking details retrieve hongi.
+5. Employee ko guest list aur package details dikhengi.
+6. Employee guest verification karega.
+7. Har guest ke liye individual RFID band assign karega.
+Receptionist scan screen
+Booking Verification
+Sample
+
+Ready to scan booking ticket
+
+Barcode / QR scanner connected
+
+Booking details
+Field	Value
+Booking ID	RST-2026-00125
+Customer	Rahul
+Package	Premium
+Guests	4
+Food	Lunch included
+Payment	Paid
+Guest band assignment
+Guest	RFID status
+Rahul	Pending
+Guest 2	Pending
+Guest 3	Pending
+Guest 4	Pending
+4 RFID bands to assign
+
+6. Individual RFID assignment and guest access
+Finalized
+ One guest = One RFID band.
+
+Example:
+Guest	RFID Band	Status
+Rahul	RFID-1001	Active
+Guest 2	RFID-1002	Active
+Guest 3	RFID-1003	Active
+Guest 4	RFID-1004	Active
+Each band will link to the individual guest's visit and wallet.
+RFID access workflow
+Booking QR Scanned
+        |
+        v
+Booking Details Retrieved
+        |
+        v
+Guest List Displayed
+        |
+        v
+Individual Guest Selected
+        |
+        v
+RFID Band Scanned
+        |
+        v
+Band Linked to Guest
+        |
+        v
+Band Activated
+        |
+        v
+Guest Receives Band
+        |
+        v
+Entry / Exit / Food Access
+
+
+Food preference validation
+Booking ke waqt guest ne jo food preference select ki hai, wahi entitlement check-in ke baad RFID system mein available hogi.
+Booking preference	RFID action
+Lunch included	Validate lunch entitlement
+No food included	No included food entitlement
+Additional paid food	Allow wallet/payment purchase
+Lunch + paid food	Both entitlements available
+7. Final complete business data flow
+
+flowchart TD
+    A[Resort Owner] --> B[Client Registration Website]
+    B --> C[Subscription and Payment]
+    C --> D[Super Admin Approval]
+    D --> E[Client Account Active]
+    E --> F[Resort and Branch Configuration]
+
+    G[Customer Website / App] --> H[Select Resort and Package]
+    H --> I[Select Date and Food]
+    I --> J[Booking and Payment]
+    J --> K[Booking Confirmed]
+    K --> L[Generate One Booking QR]
+
+    L --> M[Customer Arrives]
+    M --> N[Receptionist Scans QR]
+    N --> O[Retrieve Booking and Guest List]
+    O --> P[Verify Guests]
+    P --> Q[Assign Individual RFID Bands]
+    Q --> R[Activate Guest Bands]
+
+    R --> S[Entry / Exit Access]
+    R --> T[Included Food Validation]
+    R --> U[Paid Food and Wallet]
+
+    S --> V[Visit and Access Logs]
+    T --> W[Food Consumption Records]
+    U --> X[Wallet and Sales Ledger]
+
+    V --> Y[Resort Reports]
+    W --> Y
+    X --> Y
+    Y --> Z[Management Dashboard]
+
+
+
+
+
+
+9. Development architecture and implementation phases
+Aapke React + ASP.NET Core + SQL Server stack par:
+Component	Recommended technology
+Customer website	React + TypeScript
+Admin and employee portals	React + TypeScript
+Mobile application	React Native
+Windows POS	.NET desktop application
+Backend	ASP.NET Core Web API
+Database	SQL Server
+ORM	Entity Framework Core
+Authentication	JWT + refresh tokens
+Live updates	SignalR
+Background jobs	Hangfire
+Hardware communication	Device SDK / gateway
+API documentation	Swagger
+Development phases
+1. Phase 1 – SaaS Foundation
+   
+   Client registration, subscription, Super Admin approval, tenant management, resorts, branches, login and permissions.
+2. Phase 2 – Customer Booking
+   
+   Customer website/app, packages, capacity calendar, online payment, walk-in booking and booking QR.
+3. Phase 3 – Reception & RFID
+   
+   Barcode scanning, guest list, guest-wise band assignment, activation and entry/exit.
+4. Phase 4 – Wallet & Food
+   
+   Guest wallets, included food entitlements, paid food orders and ledger.
+5. Phase 5 – POS & Hardware
+   
+   Web POS, Windows POS, RFID readers, barcode scanners, gates and printers.
+6. Phase 6 – Reports & Advanced Features
+   
+   Analytics, notifications, inventory, employee attendance and audit.
+10. Technical points that must be enforced
+Before development, these rules should be part of the acceptance criteria:
+- A booking-level QR must not expose personal or payment data directly.
+- QR scans should be validated server-side, with duplicate/replay protection.
+- One booking may contain multiple guests, each with an individual RFID band.
+- Each band assignment must have a history; never overwrite the only record of previous assignments.
+- A guest's wallet should remain associated with the guest even if their band is replaced.
+- Food entitlement consumption should be tracked per guest.
+- A confirmed booking must not be checked in twice accidentally.
+- Branch and resort access must be checked in backend authorization.
+- Payment callbacks, wallet debits and RFID scan requests must be idempotent.
+- Offline devices must not be allowed to approve unverified wallet deductions or duplicate bookings.
+- Refunds and financial adjustments must be permission-controlled and audited.
+What is now finalized, and what remains to design?
+The overall business workflow, application structure and major modules are now defined.
+
+The next development document should be the technical blueprint, with:
+1. Complete SQL Server database schema with columns, data types, primary and foreign keys.
+2. Role-wise permission matrix.
+3. API endpoint list with request/response models.
+4. React page and component structure.
+5. ASP.NET Core project and folder structure.
+6. Payment, barcode scanner and RFID device integration specifications.

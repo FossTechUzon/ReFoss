@@ -1,0 +1,14 @@
+{
+  "name": "refoss-frontend",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev:super-admin": "npm run dev --workspace=apps/super-admin-web",
+    "dev:resort-admin": "npm run dev --workspace=apps/resort-admin-web",
+    "dev:customer": "npm run dev --workspace=apps/customer-web",
+    "dev:web-pos": "npm run dev --workspace=apps/web-pos"
+  }
+}

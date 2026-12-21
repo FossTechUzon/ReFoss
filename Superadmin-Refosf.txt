@@ -1,0 +1,104 @@
+Super Admin – Phase 1 Menu & Fields
+1. Dashboard
+Filters: Admin, Module, Activity Type, Date Range. (Filter Bar)
+Purpose: Overall SaaS platform overview.
+- Active Clients
+- Expired Clients
+- Upcoming Renewals
+- Total Resorts
+
+2. Master
+Resort type ( Water park, Water Resort)
+Payment Method (Cash ,Card ,UPI)
+Tenure (Monthly, Quaterly , Annually, Semi-Anually, Multi Year)
+Food Type (Veg, Non-Veg, Jain)
+Service Category
+-Pincode (- projectzen reference)
+- Country
+- State
+- City
+-Plans -dropdown
+- Plan Name
+- Description
+- Billing Cycle (Monthly/Quarterly/Yearly)
+- Plan Price
+- Maximum Branches
+- Maximum Users
+- Role (designation)
+department
+
+
+
+(Price in foreign will be 5x of India's price)
+Tax mapping with country wise
+
+3. Services-Name ,Slug , Image , DESCRIPTION ,Price ,discount(%),final price
+4. Product-Name ,Slug , Image , DESCRIPTION ,Price ,discount(%),final price
+
+5.Client List
+- company name  
+- GST 
+- contact person Name (Multiple selection)
+- Email(Multiple selection)
+- Mobile Number(Multiple selection)
+- Country -dropdown
+- State
+- City
+- Actions (View/Edit/Delete/Activate/Suspend)
+- brand name (branch name)
+- Plan -dropdown
+- Billing Cycle (Monthly/Quarterly/Yearly)/
+Tenure -dropdown
+- Start date
+- end date - automatically as per plan selection
+- - Payment Status (Active/Inactive/Suspended)
+- Tax/GST/VAT Number
+- Time Zone
+- Transaction ID
+- Invoice Number
+- Payment Date
+- Currency
+- Website
+- Logo
+-Username and Password
+
+
+B. Branch Management
+Branch List
+- Branch Name
+- Resort Name
+- Branch Manager
+- Contact Number
+- Email
+- Postal Code
+- City
+- Address
+- Plan
+- Status
+- Actions
+
+
+6. Resort Subscriptions
+- Resort Name
+- Subscription Plan
+- Start Date
+- End Date
+- Billing Cycle
+- Subscription Amount
+- Discount
+- Tax
+- Final Amount
+- Subscription Status
+- Auto Renewal
+- Renewal Date
+- Payment Amount
+- Currency
+- Payment Method
+- Payment Gateway
+- Transaction Status
+- Payment Reference
+- Invoice Download
+
+4. Settings
+- Audits logs
+-company profile 
