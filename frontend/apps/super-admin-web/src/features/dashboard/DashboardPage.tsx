@@ -1,8 +1,37 @@
-const KPI_ITEMS = [
-  { label: "Active Clients", value: "—" },
-  { label: "Expired Clients", value: "—" },
-  { label: "Upcoming Renewals", value: "—" },
-  { label: "Total Resorts", value: "—" },
+import { DashboardCharts } from "./DashboardCharts";
+
+type CardTone = "blue" | "green" | "orange" | "purple" | "teal" | "rose";
+
+interface CountCardItem {
+  label: string;
+  value: string;
+  tone: CardTone;
+  badge?: string;
+  icon: string;
+}
+
+const KPI_ITEMS: { label: string; value: string; tone: CardTone; icon: string }[] = [
+  { label: "Active Clients", value: "0", tone: "blue", icon: "🏢" },
+  { label: "Expired Clients", value: "0", tone: "orange", icon: "⏳" },
+  { label: "Upcoming Renewals", value: "0", tone: "purple", icon: "🔄" },
+  { label: "Total Resorts", value: "0", tone: "teal", icon: "🏝️" },
+];
+
+const COUNT_CARDS: CountCardItem[] = [
+  // Row 1 (6 cards)
+  { label: "New Applications", value: "0", tone: "blue", icon: "📝" },
+  { label: "Pending Approval", value: "0", tone: "rose", badge: "Action", icon: "⏱" },
+  { label: "Approved Clients", value: "0", tone: "green", icon: "✓" },
+  { label: "Suspended Clients", value: "0", tone: "orange", icon: "⊘" },
+  { label: "Active Branches", value: "0", tone: "teal", icon: "⑂" },
+  { label: "Total Subscriptions", value: "0", tone: "purple", icon: "▣" },
+  // Row 2 (6 cards)
+  { label: "Active Plans", value: "0", tone: "green", icon: "★" },
+  { label: "Failed Payments", value: "0", tone: "rose", badge: "Action", icon: "!" },
+  { label: "Total Services", value: "0", tone: "blue", icon: "◈" },
+  { label: "Total Products", value: "0", tone: "purple", icon: "⬡" },
+  { label: "Registered Devices", value: "0", tone: "teal", icon: "⎙" },
+  { label: "Open Support", value: "0", tone: "orange", icon: "?" },
 ];
 
 export function DashboardPage() {
@@ -32,12 +61,47 @@ export function DashboardPage() {
 
       <section className="kpi-grid" aria-label="Platform KPIs">
         {KPI_ITEMS.map((item) => (
-          <article key={item.label} className="card">
+          <article key={item.label} className={`kpi-card tone-${item.tone}`}>
+            <div className="kpi-top">
+              <span className="kpi-icon" aria-hidden="true">
+                {item.icon}
+              </span>
+              <span className="kpi-value">{item.value}</span>
+            </div>
             <div className="kpi-label">{item.label}</div>
-            <div className="kpi-value">{item.value}</div>
           </article>
         ))}
       </section>
+
+      <section className="ops-panel" aria-label="Platform Operations Summary">
+        <div className="ops-panel-header">
+          <div className="ops-panel-title">
+            <span className="ops-panel-icon" aria-hidden="true">
+              ⊞
+            </span>
+            <h3>Platform Overview &amp; Counts</h3>
+          </div>
+          <span className="ops-panel-tag">Super Admin Phase 1</span>
+        </div>
+
+        <div className="count-grid">
+          {COUNT_CARDS.map((card) => (
+            <article key={card.label} className={`count-card tone-${card.tone}`}>
+              <div className="count-icon" aria-hidden="true">
+                {card.icon}
+              </div>
+              <div className="count-body">
+                <div className="count-value-row">
+                  <span className="count-value">{card.value}</span>
+                  {card.badge && <span className="count-badge">{card.badge}</span>}
+                </div>
+                <div className="count-label">{card.label}</div>
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
+      <DashboardCharts />
     </>
   );
 }

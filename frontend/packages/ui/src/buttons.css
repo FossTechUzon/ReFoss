@@ -1,0 +1,103 @@
+/* FossTech ERP — Universal Button Style (Light Background + Dark Text) */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 16px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: filter 0.12s ease, transform 0.08s ease;
+}
+
+.btn:hover:not(:disabled) {
+  filter: brightness(0.96);
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Sizes */
+.btn-sm {
+  height: 30px;
+  padding: 0 12px;
+  font-size: 0.78rem;
+  border-radius: 6px;
+}
+
+.btn-md {
+  height: 40px;
+  padding: 0 16px;
+  font-size: 0.875rem;
+}
+
+.btn-lg {
+  height: 45px;
+  padding: 0 20px;
+  font-size: 0.95rem;
+}
+
+/* Variants */
+.btn-create {
+  background: #e0ecff;
+  color: #1d4ed8;
+}
+
+.btn-edit {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.btn-delete {
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+.btn-view {
+  background: #ccfbf1;
+  color: #0f766e;
+}
+
+.btn-save {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.btn-cancel {
+  background: #f1f5f9;
+  color: #475569;
+}
+
+.btn-search {
+  background: #e2e8f0;
+  color: #334155;
+}
+
+.btn-export {
+  background: #f3e8ff;
+  color: #7e22ce;
+}
+
+.btn-print {
+  background: #cffafe;
+  color: #0e7490;
+}
+
+.btn-approve {
+  background: #dcfce7;
+  color: #15803d;
+}
