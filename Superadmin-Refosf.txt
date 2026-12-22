@@ -79,12 +79,6 @@ Branch List
 - Status
 - Actions
 
-<<<<<<< HEAD
-=======
-
-
-
->>>>>>> 4611831077acf7b2bc4ca4810a0bf5bfd528308a
 6. Settings
 - Audits logs
 -company profile

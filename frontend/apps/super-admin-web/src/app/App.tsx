@@ -200,7 +200,6 @@ export function App() {
           <BranchesPage />
         ) : activeId === "settings" ? (
           activeSettingsTab === "audit-logs" ? <AuditLogsPage /> : <CompanyProfilePage />
-
         ) : (
           <section className="card">
             <p style={{ margin: 0 }}>
