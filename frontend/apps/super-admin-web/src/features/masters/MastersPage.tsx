@@ -56,11 +56,9 @@ export function MastersPage({ activeTab }: MastersPageProps) {
           createEmptyDraft={() => ({ name: "", code: "", isOnline: false, isActive: true })}
           columns={[
             { key: "name", header: "Method Name", render: (r) => <strong>{r.name}</strong> },
-            { key: "isOnline", header: "Merchant", render: (r) => (r.isOnline ? "Online" : "Offline") },
           ]}
           fields={[
             { key: "name", label: "Method Name", type: "text", required: true, placeholder: "e.g. UPI" },
-            { key: "isOnline", label: "Online Merchant", type: "checkbox" },
           ]}
         />
       )}
