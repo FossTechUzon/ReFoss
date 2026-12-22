@@ -131,7 +131,7 @@ body {
 }
 
 .header {
-  margin-bottom: 20px;
+  margin-bottom: 5px;
 }
 
 .header h2 {
@@ -149,11 +149,11 @@ body {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
-  padding: 14px;
+  padding: 5px;
   background: #ffffff;
   border: 1px solid #e2e8f0;
   border-radius: 10px;
-  margin-bottom: 20px;
+  margin-bottom: 5px;
 }
 
 .filter-bar select,
@@ -169,7 +169,7 @@ body {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
   gap: 14px;
-  margin-bottom: 18px;
+  margin-bottom: 5px;
 }
 
 .kpi-card {
@@ -400,8 +400,8 @@ body {
 .charts-section {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  margin-top: 18px;
+  gap: 5px;
+  margin-top: 5px;
 }
 
 .charts-row {

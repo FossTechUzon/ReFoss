@@ -33,6 +33,7 @@ department
 Tax mapping with country wise
 
 3. Services-Name ,Slug , Image , DESCRIPTION ,Price ,discount(%),final price
+
 4. Product-Name ,Slug , Image , DESCRIPTION ,Price ,discount(%),final price
 
 5.Client List
@@ -77,28 +78,6 @@ Branch List
 - Status
 - Actions
 
-
-6. Resort Subscriptions
-- Resort Name
-- Subscription Plan
-- Start Date
-- End Date
-- Billing Cycle
-- Subscription Amount
-- Discount
-- Tax
-- Final Amount
-- Subscription Status
-- Auto Renewal
-- Renewal Date
-- Payment Amount
-- Currency
-- Payment Method
-- Payment Gateway
-- Transaction Status
-- Payment Reference
-- Invoice Download
-
-4. Settings
+6. Settings
 - Audits logs
 -company profile 

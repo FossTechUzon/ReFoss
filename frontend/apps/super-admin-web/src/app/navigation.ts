@@ -7,8 +7,6 @@ export type SuperAdminSectionId =
   | "products"
   | "clients"
   | "branches"
-  | "subscriptions"
-  | "reports"
   | "settings";
 
 export interface MasterNavItem {
@@ -78,16 +76,6 @@ export const SUPER_ADMIN_NAV: NavItem[] = [
     id: "branches",
     label: "Branch Management",
     // description: "Resorts, branches, managers, locations, plans, and status.",
-  },
-  {
-    id: "subscriptions",
-    label: "Resort Subscriptions",
-    // description: "Plans, renewals, discounts, taxes, payments, and invoices.",
-  },
-  {
-    id: "reports",
-    label: "Reports",
-    // description: "Revenue, bookings, clients, and subscription analytics.",
   },
   {
     id: "settings",
