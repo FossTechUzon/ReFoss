@@ -32,16 +32,15 @@ export function MastersPage({ activeTab }: MastersPageProps) {
           singularLabel="Resort Type"
           items={state.resortTypes}
           onChange={(resortTypes) => setState((prev) => ({ ...prev, resortTypes }))}
-          searchKeys={["name", "code", "description"]}
+          hideStatus
+          searchKeys={["name", "description"]}
           createEmptyDraft={() => ({ name: "", code: "", description: "", isActive: true })}
           columns={[
             { key: "name", header: "Name", render: (r) => <strong>{r.name}</strong> },
-            { key: "code", header: "Code", render: (r) => r.code },
             { key: "description", header: "Description", render: (r) => r.description || "—" },
           ]}
           fields={[
             { key: "name", label: "Resort Type Name", type: "text", required: true, placeholder: "e.g. Water Park" },
-            { key: "code", label: "Code", type: "text", required: true, placeholder: "e.g. WP" },
             { key: "description", label: "Description", type: "textarea" },
           ]}
         />
@@ -53,17 +52,15 @@ export function MastersPage({ activeTab }: MastersPageProps) {
           singularLabel="Payment Method"
           items={state.paymentMethods}
           onChange={(paymentMethods) => setState((prev) => ({ ...prev, paymentMethods }))}
-          searchKeys={["name", "code"]}
+          searchKeys={["name"]}
           createEmptyDraft={() => ({ name: "", code: "", isOnline: false, isActive: true })}
           columns={[
             { key: "name", header: "Method Name", render: (r) => <strong>{r.name}</strong> },
-            { key: "code", header: "Code", render: (r) => r.code },
-            { key: "isOnline", header: "Channel", render: (r) => (r.isOnline ? "Online" : "Offline") },
+            { key: "isOnline", header: "Merchant", render: (r) => (r.isOnline ? "Online" : "Offline") },
           ]}
           fields={[
             { key: "name", label: "Method Name", type: "text", required: true, placeholder: "e.g. UPI" },
-            { key: "code", label: "Code", type: "text", required: true, placeholder: "e.g. UPI" },
-            { key: "isOnline", label: "Online Payment Channel", type: "checkbox" },
+            { key: "isOnline", label: "Online Merchant", type: "checkbox" },
           ]}
         />
       )}
@@ -93,15 +90,13 @@ export function MastersPage({ activeTab }: MastersPageProps) {
           singularLabel="Food Type"
           items={state.foodTypes}
           onChange={(foodTypes) => setState((prev) => ({ ...prev, foodTypes }))}
-          searchKeys={["name", "code"]}
+          searchKeys={["name"]}
           createEmptyDraft={() => ({ name: "", code: "", isActive: true })}
           columns={[
             { key: "name", header: "Food Type", render: (r) => <strong>{r.name}</strong> },
-            { key: "code", header: "Code", render: (r) => r.code },
           ]}
           fields={[
             { key: "name", label: "Food Type Name", type: "text", required: true, placeholder: "e.g. Jain" },
-            { key: "code", label: "Code", type: "text", required: true, placeholder: "e.g. JAIN" },
           ]}
         />
       )}
@@ -161,16 +156,14 @@ export function MastersPage({ activeTab }: MastersPageProps) {
           singularLabel="Department"
           items={state.departments}
           onChange={(departments) => setState((prev) => ({ ...prev, departments }))}
-          searchKeys={["name", "code", "description"]}
+          searchKeys={["name", "description"]}
           createEmptyDraft={() => ({ name: "", code: "", description: "", isActive: true })}
           columns={[
             { key: "name", header: "Department", render: (r) => <strong>{r.name}</strong> },
-            { key: "code", header: "Code", render: (r) => r.code },
             { key: "description", header: "Description", render: (r) => r.description || "—" },
           ]}
           fields={[
             { key: "name", label: "Department Name", type: "text", required: true },
-            { key: "code", label: "Code", type: "text", required: true },
             { key: "description", label: "Description", type: "textarea" },
           ]}
         />

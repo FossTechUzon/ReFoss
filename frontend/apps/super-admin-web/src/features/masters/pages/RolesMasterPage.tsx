@@ -56,17 +56,17 @@ export function RolesMasterPage({ roles, departments, onChange }: RolesMasterPag
 
   function handleSave(e: FormEvent) {
     e.preventDefault();
+    const payload = { ...draft, name: draft.designation };
     if (editing) {
-      onChange(roles.map((r) => (r.id === editing.id ? { ...draft, id: editing.id } : r)));
+      onChange(roles.map((r) => (r.id === editing.id ? { ...payload, id: editing.id } : r)));
     } else {
-      onChange([{ ...draft, id: `role-${Date.now()}` }, ...roles]);
+      onChange([{ ...payload, id: `role-${Date.now()}` }, ...roles]);
     }
     setModalOpen(false);
   }
 
   const columns: Column<RoleMaster>[] = [
-    { key: "name", header: "Role Name", render: (r) => <strong>{r.name}</strong> },
-    { key: "designation", header: "Designation", render: (r) => r.designation },
+    { key: "designation", header: "Designation", render: (r) => <strong>{r.designation}</strong> },
     {
       key: "departmentId",
       header: "Department",
@@ -83,7 +83,7 @@ export function RolesMasterPage({ roles, departments, onChange }: RolesMasterPag
           <input
             type="search"
             className="input"
-            placeholder="Search roles or designations..."
+            placeholder="Search designations..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
@@ -109,7 +109,7 @@ export function RolesMasterPage({ roles, departments, onChange }: RolesMasterPag
       <DataTable
         columns={columns}
         rows={filtered}
-        emptyMessage="No roles found."
+        emptyMessage="No designations found."
         onEdit={openEdit}
         onToggleStatus={(row) =>
           onChange(roles.map((r) => (r.id === row.id ? { ...r, isActive: !r.isActive } : r)))
@@ -119,31 +119,19 @@ export function RolesMasterPage({ roles, departments, onChange }: RolesMasterPag
 
       <Modal
         open={modalOpen}
-        title={editing ? "Edit Role & Designation" : "Add Role & Designation"}
+        title={editing ? "Edit Designation" : "Add Designation"}
         onClose={() => setModalOpen(false)}
       >
         <form onSubmit={handleSave} className="form-grid">
-          <div className="form-row-2">
-            <div className="form-field">
-              <label htmlFor="role-name">Role Name</label>
-              <input
-                id="role-name"
-                className="input"
-                required
-                value={draft.name}
-                onChange={(e) => setDraft((p) => ({ ...p, name: e.target.value }))}
-              />
-            </div>
-            <div className="form-field">
-              <label htmlFor="role-designation">Designation</label>
-              <input
-                id="role-designation"
-                className="input"
-                required
-                value={draft.designation}
-                onChange={(e) => setDraft((p) => ({ ...p, designation: e.target.value }))}
-              />
-            </div>
+          <div className="form-field">
+            <label htmlFor="role-designation">Designation</label>
+            <input
+              id="role-designation"
+              className="input"
+              required
+              value={draft.designation}
+              onChange={(e) => setDraft((p) => ({ ...p, designation: e.target.value }))}
+            />
           </div>
 
           <div className="form-field">

@@ -180,26 +180,26 @@ export function GeographyMasterPage({
 
   return (
     <section className="card">
-      <div className="sub-tabs" role="tablist" aria-label="Geography entities">
-        {geoTabs.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            role="tab"
-            aria-selected={geoTab === t.id}
-            className={`sub-tab-btn ${geoTab === t.id ? "active" : ""}`}
-            onClick={() => {
-              setGeoTab(t.id);
-              setSearch("");
-            }}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
+      <div className="sub-tabs-bar">
+        <div className="sub-tabs" role="tablist" aria-label="Geography entities">
+          {geoTabs.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              role="tab"
+              aria-selected={geoTab === t.id}
+              className={`sub-tab-btn ${geoTab === t.id ? "active" : ""}`}
+              onClick={() => {
+                setGeoTab(t.id);
+                setSearch("");
+              }}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
 
-      <div className="toolbar">
-        <div className="toolbar-left">
+        <div className="sub-tabs-actions">
           <input
             type="search"
             className="input"
@@ -207,10 +207,10 @@ export function GeographyMasterPage({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
+          <button type="button" className="btn btn-create" onClick={openCreate}>
+            + Create
+          </button>
         </div>
-        <button type="button" className="btn btn-create" onClick={openCreate}>
-          + Create
-        </button>
       </div>
 
       {geoTab === "countries" && (

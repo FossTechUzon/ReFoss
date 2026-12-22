@@ -21,6 +21,7 @@ export interface SimpleLookupMasterPageProps<T extends MasterBase> {
   createEmptyDraft: () => Omit<T, "id">;
   onChange: (nextItems: T[]) => void;
   searchKeys: (keyof T)[];
+  hideStatus?: boolean;
 }
 
 export function SimpleLookupMasterPage<T extends MasterBase>({
@@ -32,6 +33,7 @@ export function SimpleLookupMasterPage<T extends MasterBase>({
   createEmptyDraft,
   onChange,
   searchKeys,
+  hideStatus = false,
 }: SimpleLookupMasterPageProps<T>) {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | "active" | "inactive">("all");
@@ -100,14 +102,16 @@ export function SimpleLookupMasterPage<T extends MasterBase>({
     onChange(items.filter((entry) => entry.id !== item.id));
   }
 
-  const fullColumns: Column<T>[] = [
-    ...columns,
-    {
-      key: "isActive",
-      header: "Status",
-      render: (row) => <StatusBadge active={row.isActive} />,
-    },
-  ];
+  const fullColumns: Column<T>[] = hideStatus
+    ? columns
+    : [
+        ...columns,
+        {
+          key: "isActive",
+          header: "Status",
+          render: (row) => <StatusBadge active={row.isActive} />,
+        },
+      ];
 
   return (
     <section className="card">
@@ -120,16 +124,18 @@ export function SimpleLookupMasterPage<T extends MasterBase>({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
-          <select
-            className="select"
-            aria-label="Filter by status"
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value as "all" | "active" | "inactive")}
-          >
-            <option value="all">All Status</option>
-            <option value="active">Active</option>
-            <option value="inactive">Inactive</option>
-          </select>
+          {!hideStatus && (
+            <select
+              className="select"
+              aria-label="Filter by status"
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value as "all" | "active" | "inactive")}
+            >
+              <option value="all">All Status</option>
+              <option value="active">Active</option>
+              <option value="inactive">Inactive</option>
+            </select>
+          )}
         </div>
         <button type="button" className="btn btn-create" onClick={openCreate}>
           + Create
@@ -141,7 +147,7 @@ export function SimpleLookupMasterPage<T extends MasterBase>({
         rows={filtered}
         emptyMessage={`No ${title.toLowerCase()} match your filter.`}
         onEdit={openEdit}
-        onToggleStatus={handleToggleStatus}
+        onToggleStatus={hideStatus ? undefined : handleToggleStatus}
         onDelete={handleDelete}
       />
 
@@ -205,16 +211,18 @@ export function SimpleLookupMasterPage<T extends MasterBase>({
             );
           })}
 
-          <label className="form-checkbox">
-            <input
-              type="checkbox"
-              checked={draft.isActive}
-              onChange={(e) =>
-                setDraft((prev) => ({ ...prev, isActive: e.target.checked }))
-              }
-            />
-            Active
-          </label>
+          {!hideStatus && (
+            <label className="form-checkbox">
+              <input
+                type="checkbox"
+                checked={draft.isActive}
+                onChange={(e) =>
+                  setDraft((prev) => ({ ...prev, isActive: e.target.checked }))
+                }
+              />
+              Active
+            </label>
+          )}
 
           <div className="modal-footer">
             <button

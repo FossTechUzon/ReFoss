@@ -26,7 +26,6 @@ export function SubscriptionPlansPage({ plans, onChange }: SubscriptionPlansPage
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<SubscriptionPlan | null>(null);
   const [draft, setDraft] = useState<Omit<SubscriptionPlan, "id">>(EMPTY_PLAN);
-  const [autoForeign, setAutoForeign] = useState(true);
 
   const filtered = plans.filter((p) => {
     const matchesCycle = cycleFilter === "all" || p.billingCycle === cycleFilter;
@@ -39,7 +38,6 @@ export function SubscriptionPlansPage({ plans, onChange }: SubscriptionPlansPage
   function openCreate() {
     setEditing(null);
     setDraft(EMPTY_PLAN);
-    setAutoForeign(true);
     setModalOpen(true);
   }
 
@@ -47,17 +45,7 @@ export function SubscriptionPlansPage({ plans, onChange }: SubscriptionPlansPage
     setEditing(plan);
     const { id: _id, ...rest } = plan;
     setDraft(rest);
-    setAutoForeign(plan.foreignPrice === plan.indiaPrice * 5);
     setModalOpen(true);
-  }
-
-  function handleIndiaPriceChange(value: number) {
-    const price = Number.isFinite(value) ? value : 0;
-    setDraft((prev) => ({
-      ...prev,
-      indiaPrice: price,
-      foreignPrice: autoForeign ? price * 5 : prev.foreignPrice,
-    }));
   }
 
   function handleSave(e: FormEvent) {
@@ -73,16 +61,7 @@ export function SubscriptionPlansPage({ plans, onChange }: SubscriptionPlansPage
   const columns: Column<SubscriptionPlan>[] = [
     { key: "name", header: "Plan Name", render: (r) => <strong>{r.name}</strong> },
     { key: "billingCycle", header: "Billing Cycle", render: (r) => r.billingCycle },
-    {
-      key: "indiaPrice",
-      header: "India Price (INR)",
-      render: (r) => `₹${r.indiaPrice.toLocaleString("en-IN")}`,
-    },
-    {
-      key: "foreignPrice",
-      header: "Foreign Price (5x)",
-      render: (r) => r.foreignPrice.toLocaleString("en-US"),
-    },
+    { key: "description", header: "Description", render: (r) => r.description || "—" },
     { key: "maxBranches", header: "Max Branches", render: (r) => r.maxBranches },
     { key: "maxUsers", header: "Max Users", render: (r) => r.maxUsers },
     { key: "status", header: "Status", render: (r) => <StatusBadge active={r.isActive} /> },
@@ -171,52 +150,6 @@ export function SubscriptionPlansPage({ plans, onChange }: SubscriptionPlansPage
               onChange={(e) => setDraft((p) => ({ ...p, description: e.target.value }))}
             />
           </div>
-
-          <div className="form-row-2">
-            <div className="form-field">
-              <label htmlFor="plan-india">India Price</label>
-              <input
-                id="plan-india"
-                className="input"
-                type="number"
-                min={0}
-                required
-                value={draft.indiaPrice}
-                onChange={(e) => handleIndiaPriceChange(Number(e.target.value))}
-              />
-            </div>
-            <div className="form-field">
-              <label htmlFor="plan-foreign">Foreign Price</label>
-              <input
-                id="plan-foreign"
-                className="input"
-                type="number"
-                min={0}
-                required
-                disabled={autoForeign}
-                value={draft.foreignPrice}
-                onChange={(e) =>
-                  setDraft((p) => ({ ...p, foreignPrice: Number(e.target.value) }))
-                }
-              />
-              <span className="form-hint">Rule: Foreign price defaults to 5× India price.</span>
-            </div>
-          </div>
-
-          <label className="form-checkbox">
-            <input
-              type="checkbox"
-              checked={autoForeign}
-              onChange={(e) => {
-                const checked = e.target.checked;
-                setAutoForeign(checked);
-                if (checked) {
-                  setDraft((p) => ({ ...p, foreignPrice: p.indiaPrice * 5 }));
-                }
-              }}
-            />
-            Auto-calculate foreign price (5× India price)
-          </label>
 
           <div className="form-row-2">
             <div className="form-field">
