@@ -152,7 +152,26 @@ export function BranchesPage() {
         onClose={() => setModalOpen(false)}
       >
         <form onSubmit={handleSave} className="form-grid">
-          <div className="form-row-2">
+          <div className="form-top-active">
+            <label className={`active-pill ${draft.isActive ? "checked" : ""}`}>
+              <input
+                type="checkbox"
+                checked={draft.isActive}
+                onChange={(e) => {
+                  const active = e.target.checked;
+                  setDraft((p) => ({
+                    ...p,
+                    isActive: active,
+                    status: active ? "Active" : "Inactive",
+                  }));
+                }}
+              />
+              <span>Active</span>
+            </label>
+          </div>
+
+          <div className="form-section">
+            <div className="form-section-title">Branch Details</div>
             <div className="form-field">
               <label htmlFor="br-name">Branch Name</label>
               <input
@@ -173,9 +192,25 @@ export function BranchesPage() {
                 onChange={(e) => setDraft((p) => ({ ...p, resortName: e.target.value }))}
               />
             </div>
+            <div className="form-field">
+              <label htmlFor="br-plan">Plan</label>
+              <select
+                id="br-plan"
+                className="select"
+                value={draft.planName}
+                onChange={(e) => setDraft((p) => ({ ...p, planName: e.target.value }))}
+              >
+                {plans.map((pl) => (
+                  <option key={pl.id} value={pl.name}>
+                    {pl.name}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
 
-          <div className="form-row-2">
+          <div className="form-section">
+            <div className="form-section-title">Contact Information</div>
             <div className="form-field">
               <label htmlFor="br-manager">Branch Manager</label>
               <input
@@ -196,9 +231,6 @@ export function BranchesPage() {
                 onChange={(e) => setDraft((p) => ({ ...p, contactNumber: e.target.value }))}
               />
             </div>
-          </div>
-
-          <div className="form-row-2">
             <div className="form-field">
               <label htmlFor="br-email">Email</label>
               <input
@@ -210,24 +242,10 @@ export function BranchesPage() {
                 onChange={(e) => setDraft((p) => ({ ...p, email: e.target.value }))}
               />
             </div>
-            <div className="form-field">
-              <label htmlFor="br-plan">Plan</label>
-              <select
-                id="br-plan"
-                className="select"
-                value={draft.planName}
-                onChange={(e) => setDraft((p) => ({ ...p, planName: e.target.value }))}
-              >
-                {plans.map((pl) => (
-                  <option key={pl.id} value={pl.name}>
-                    {pl.name}
-                  </option>
-                ))}
-              </select>
-            </div>
           </div>
 
-          <div className="form-row-2">
+          <div className="form-section">
+            <div className="form-section-title">Location</div>
             <div className="form-field">
               <label htmlFor="br-city">City</label>
               <input
@@ -248,35 +266,18 @@ export function BranchesPage() {
                 onChange={(e) => setDraft((p) => ({ ...p, postalCode: e.target.value }))}
               />
             </div>
+            <div className="form-field" style={{ gridColumn: "1 / -1" }}>
+              <label htmlFor="br-address">Address</label>
+              <textarea
+                id="br-address"
+                className="textarea"
+                rows={2}
+                required
+                value={draft.address}
+                onChange={(e) => setDraft((p) => ({ ...p, address: e.target.value }))}
+              />
+            </div>
           </div>
-
-          <div className="form-field">
-            <label htmlFor="br-address">Address</label>
-            <textarea
-              id="br-address"
-              className="textarea"
-              rows={2}
-              required
-              value={draft.address}
-              onChange={(e) => setDraft((p) => ({ ...p, address: e.target.value }))}
-            />
-          </div>
-
-          <label className={`active-pill ${draft.isActive ? "checked" : ""}`}>
-            <input
-              type="checkbox"
-              checked={draft.isActive}
-              onChange={(e) => {
-                const active = e.target.checked;
-                setDraft((p) => ({
-                  ...p,
-                  isActive: active,
-                  status: active ? "Active" : "Inactive",
-                }));
-              }}
-            />
-            <span>Active</span>
-          </label>
 
           <div className="modal-footer">
             <button

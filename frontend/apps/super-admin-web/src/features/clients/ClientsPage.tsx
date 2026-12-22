@@ -267,7 +267,8 @@ export function ClientsPage() {
         onClose={() => setModalOpen(false)}
       >
         <form onSubmit={handleSave} className="form-grid">
-          <div className="form-row-2">
+          <div className="form-section" style={{ borderTop: "none", paddingTop: 0 }}>
+            <div className="form-section-title">Company &amp; Status</div>
             <div className="form-field">
               <label htmlFor="cl-company">Company Name</label>
               <input
@@ -288,9 +289,6 @@ export function ClientsPage() {
                 onChange={(e) => setDraft((p) => ({ ...p, brandName: e.target.value }))}
               />
             </div>
-          </div>
-
-          <div className="form-row-2">
             <div className="form-field">
               <label htmlFor="cl-tax">Tax / GST / VAT Number</label>
               <input
@@ -318,19 +316,19 @@ export function ClientsPage() {
             </div>
           </div>
 
-          <div className="form-field">
-            <label htmlFor="cl-contacts">Contact Person(s) (comma-separated)</label>
-            <input
-              id="cl-contacts"
-              className="input"
-              required
-              placeholder="e.g. Rajesh Sharma, Neha Kulkarni"
-              value={contactsInput}
-              onChange={(e) => setContactsInput(e.target.value)}
-            />
-          </div>
-
-          <div className="form-row-2">
+          <div className="form-section">
+            <div className="form-section-title">Contact Information</div>
+            <div className="form-field">
+              <label htmlFor="cl-contacts">Contact Person(s) (comma-separated)</label>
+              <input
+                id="cl-contacts"
+                className="input"
+                required
+                placeholder="e.g. Rajesh Sharma, Neha Kulkarni"
+                value={contactsInput}
+                onChange={(e) => setContactsInput(e.target.value)}
+              />
+            </div>
             <div className="form-field">
               <label htmlFor="cl-emails">Email(s) (comma-separated)</label>
               <input
@@ -353,9 +351,21 @@ export function ClientsPage() {
                 onChange={(e) => setMobilesInput(e.target.value)}
               />
             </div>
+            <div className="form-field">
+              <label htmlFor="cl-website">Website</label>
+              <input
+                id="cl-website"
+                type="url"
+                className="input"
+                placeholder="https://..."
+                value={draft.website}
+                onChange={(e) => setDraft((p) => ({ ...p, website: e.target.value }))}
+              />
+            </div>
           </div>
 
-          <div className="form-row-2">
+          <div className="form-section">
+            <div className="form-section-title">Location</div>
             <div className="form-field">
               <label htmlFor="cl-country">Country</label>
               <select
@@ -386,9 +396,6 @@ export function ClientsPage() {
                 ))}
               </select>
             </div>
-          </div>
-
-          <div className="form-row-2">
             <div className="form-field">
               <label htmlFor="cl-city">City</label>
               <select
@@ -405,6 +412,19 @@ export function ClientsPage() {
               </select>
             </div>
             <div className="form-field">
+              <label htmlFor="cl-tz">Time Zone</label>
+              <input
+                id="cl-tz"
+                className="input"
+                value={draft.timezone}
+                onChange={(e) => setDraft((p) => ({ ...p, timezone: e.target.value }))}
+              />
+            </div>
+          </div>
+
+          <div className="form-section">
+            <div className="form-section-title">Subscription &amp; Payment</div>
+            <div className="form-field">
               <label htmlFor="cl-plan">Plan</label>
               <select
                 id="cl-plan"
@@ -419,26 +439,8 @@ export function ClientsPage() {
                 ))}
               </select>
             </div>
-          </div>
-
-          <div className="form-row-2">
             <div className="form-field">
-              <label htmlFor="cl-cycle">Billing Cycle</label>
-              <select
-                id="cl-cycle"
-                className="select"
-                value={draft.billingCycle}
-                onChange={(e) =>
-                  setDraft((p) => ({ ...p, billingCycle: e.target.value as BillingCycle }))
-                }
-              >
-                <option value="Monthly">Monthly</option>
-                <option value="Quarterly">Quarterly</option>
-                <option value="Yearly">Yearly</option>
-              </select>
-            </div>
-            <div className="form-field">
-              <label htmlFor="cl-tenure">Tenure</label>
+              <label htmlFor="cl-tenure">Billing Cycle</label>
               <select
                 id="cl-tenure"
                 className="select"
@@ -459,9 +461,15 @@ export function ClientsPage() {
                 ))}
               </select>
             </div>
-          </div>
-
-          <div className="form-row-2">
+            <div className="form-field">
+              <label htmlFor="cl-curr">Currency</label>
+              <input
+                id="cl-curr"
+                className="input"
+                value={draft.currency}
+                onChange={(e) => setDraft((p) => ({ ...p, currency: e.target.value.toUpperCase() }))}
+              />
+            </div>
             <div className="form-field">
               <label htmlFor="cl-start">Start Date</label>
               <input
@@ -489,30 +497,6 @@ export function ClientsPage() {
                 onChange={(e) => setDraft((p) => ({ ...p, endDate: e.target.value }))}
               />
             </div>
-          </div>
-
-          <div className="form-row-2">
-            <div className="form-field">
-              <label htmlFor="cl-tz">Time Zone</label>
-              <input
-                id="cl-tz"
-                className="input"
-                value={draft.timezone}
-                onChange={(e) => setDraft((p) => ({ ...p, timezone: e.target.value }))}
-              />
-            </div>
-            <div className="form-field">
-              <label htmlFor="cl-curr">Currency</label>
-              <input
-                id="cl-curr"
-                className="input"
-                value={draft.currency}
-                onChange={(e) => setDraft((p) => ({ ...p, currency: e.target.value.toUpperCase() }))}
-              />
-            </div>
-          </div>
-
-          <div className="form-row-2">
             <div className="form-field">
               <label htmlFor="cl-txn">Transaction ID</label>
               <input
@@ -531,9 +515,6 @@ export function ClientsPage() {
                 onChange={(e) => setDraft((p) => ({ ...p, invoiceNumber: e.target.value }))}
               />
             </div>
-          </div>
-
-          <div className="form-row-2">
             <div className="form-field">
               <label htmlFor="cl-paydate">Payment Date</label>
               <input
@@ -544,20 +525,10 @@ export function ClientsPage() {
                 onChange={(e) => setDraft((p) => ({ ...p, paymentDate: e.target.value }))}
               />
             </div>
-            <div className="form-field">
-              <label htmlFor="cl-website">Website</label>
-              <input
-                id="cl-website"
-                type="url"
-                className="input"
-                placeholder="https://..."
-                value={draft.website}
-                onChange={(e) => setDraft((p) => ({ ...p, website: e.target.value }))}
-              />
-            </div>
           </div>
 
-          <div className="form-row-2">
+          <div className="form-section">
+            <div className="form-section-title">Account Credentials</div>
             <div className="form-field">
               <label htmlFor="cl-user">Username</label>
               <input
@@ -579,23 +550,24 @@ export function ClientsPage() {
                 onChange={(e) => setDraft((p) => ({ ...p, password: e.target.value }))}
               />
             </div>
+            <div className="form-field" style={{ justifyContent: "flex-end" }}>
+              <label className={`active-pill ${draft.status === "Active" ? "checked" : ""}`} style={{ height: "38px", alignItems: "center" }}>
+                <input
+                  type="checkbox"
+                  checked={draft.status === "Active"}
+                  onChange={(e) => {
+                    const active = e.target.checked;
+                    setDraft((p) => ({
+                      ...p,
+                      isActive: active,
+                      status: active ? "Active" : "Inactive",
+                    }));
+                  }}
+                />
+                <span>Active</span>
+              </label>
+            </div>
           </div>
-
-          <label className={`active-pill ${draft.status === "Active" ? "checked" : ""}`}>
-            <input
-              type="checkbox"
-              checked={draft.status === "Active"}
-              onChange={(e) => {
-                const active = e.target.checked;
-                setDraft((p) => ({
-                  ...p,
-                  isActive: active,
-                  status: active ? "Active" : "Inactive",
-                }));
-              }}
-            />
-            <span>Active</span>
-          </label>
 
           <div className="modal-footer">
             <button
