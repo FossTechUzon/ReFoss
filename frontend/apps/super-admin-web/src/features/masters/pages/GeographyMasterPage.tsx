@@ -6,6 +6,104 @@ import type { City, Country, Pincode, StateRegion } from "../types";
 
 type GeoTab = "countries" | "states" | "cities" | "pincodes";
 
+const FALLBACK_TIMEZONES = [
+  "Asia/Kolkata",
+  "Asia/Dubai",
+  "Asia/Singapore",
+  "Europe/London",
+  "America/New_York",
+  "America/Los_Angeles",
+  "Australia/Sydney",
+  "UTC",
+];
+
+const TIMEZONE_OPTIONS: string[] = (() => {
+  try {
+    const intl = Intl as typeof Intl & { supportedValuesOf?: (key: string) => string[] };
+    if (typeof intl.supportedValuesOf === "function") {
+      const list = intl.supportedValuesOf("timeZone");
+      if (list.length > 0) return list;
+    }
+  } catch {
+    // Fallback to curated list when supportedValuesOf is unavailable
+  }
+  return FALLBACK_TIMEZONES;
+})();
+
+const COUNTRY_TIMEZONES_BY_ISO: Record<string, string[]> = {
+  IN: ["Asia/Kolkata"],
+  AE: ["Asia/Dubai"],
+  US: [
+    "America/New_York",
+    "America/Chicago",
+    "America/Denver",
+    "America/Los_Angeles",
+    "America/Anchorage",
+    "Pacific/Honolulu",
+  ],
+  GB: ["Europe/London"],
+  UK: ["Europe/London"],
+  AU: [
+    "Australia/Sydney",
+    "Australia/Melbourne",
+    "Australia/Brisbane",
+    "Australia/Perth",
+    "Australia/Adelaide",
+  ],
+  CA: [
+    "America/Toronto",
+    "America/Vancouver",
+    "America/Edmonton",
+    "America/Winnipeg",
+    "America/Halifax",
+  ],
+  SG: ["Asia/Singapore"],
+  SA: ["Asia/Riyadh"],
+  JP: ["Asia/Tokyo"],
+  DE: ["Europe/Berlin"],
+  FR: ["Europe/Paris"],
+  MY: ["Asia/Kuala_Lumpur"],
+  TH: ["Asia/Bangkok"],
+  ID: ["Asia/Jakarta", "Asia/Makassar", "Asia/Jayapura"],
+  NZ: ["Pacific/Auckland"],
+  CN: ["Asia/Shanghai"],
+};
+
+const COUNTRY_NAME_TO_ISO: Record<string, string> = {
+  india: "IN",
+  "united arab emirates": "AE",
+  uae: "AE",
+  "united states": "US",
+  "united states of america": "US",
+  usa: "US",
+  "united kingdom": "GB",
+  uk: "GB",
+  australia: "AU",
+  canada: "CA",
+  singapore: "SG",
+  "saudi arabia": "SA",
+  japan: "JP",
+  germany: "DE",
+  france: "FR",
+  malaysia: "MY",
+  thailand: "TH",
+  indonesia: "ID",
+  "new zealand": "NZ",
+  china: "CN",
+};
+
+function getTimezonesForCountry(name: string, isoCode: string): string[] {
+  const iso = isoCode.trim().toUpperCase();
+  if (iso && COUNTRY_TIMEZONES_BY_ISO[iso]) {
+    return COUNTRY_TIMEZONES_BY_ISO[iso];
+  }
+  const mappedIso = COUNTRY_NAME_TO_ISO[name.trim().toLowerCase()];
+  if (mappedIso && COUNTRY_TIMEZONES_BY_ISO[mappedIso]) {
+    return COUNTRY_TIMEZONES_BY_ISO[mappedIso];
+  }
+  return TIMEZONE_OPTIONS;
+}
+
 export interface GeographyMasterPageProps {
   countries: Country[];
   states: StateRegion[];
@@ -37,6 +135,7 @@ export function GeographyMasterPage({
     isoCode: "",
     phoneCode: "",
     currencyCode: "",
+    timezone: TIMEZONE_OPTIONS[0] ?? "Asia/Kolkata",
     isActive: true,
   });
   const [stateDraft, setStateDraft] = useState<Omit<StateRegion, "id">>({
@@ -61,11 +160,22 @@ export function GeographyMasterPage({
   const stateById = new Map(states.map((s) => [s.id, s]));
   const cityById = new Map(cities.map((c) => [c.id, c]));
   const q = search.trim().toLowerCase();
+  const countryTimezoneOptions = getTimezonesForCountry(
+    countryDraft.name,
+    countryDraft.isoCode
+  );
 
   function openCreate() {
     setEditingId(null);
     if (geoTab === "countries") {
-      setCountryDraft({ name: "", isoCode: "", phoneCode: "", currencyCode: "", isActive: true });
+      setCountryDraft({
+        name: "",
+        isoCode: "",
+        phoneCode: "",
+        currencyCode: "",
+        timezone: TIMEZONE_OPTIONS[0] ?? "Asia/Kolkata",
+        isActive: true,
+      });
     } else if (geoTab === "states") {
       setStateDraft({ countryId: countries[0]?.id ?? "", name: "", code: "", isActive: true });
     } else if (geoTab === "cities") {
@@ -120,6 +230,7 @@ export function GeographyMasterPage({
     { key: "phoneCode", header: "Phone Code", render: (r) => r.phoneCode },
     { key: "currencyCode", header: "Currency", render: (r) => r.currencyCode },
     { key: "status", header: "Status", render: (r) => <StatusBadge active={r.isActive} /> },
+    { key: "timezone", header: "Time Zone", render: (r) => r.timezone || "—" },
   ];
 
   const stateColumns: Column<StateRegion>[] = [
@@ -221,7 +332,8 @@ export function GeographyMasterPage({
               !q ||
               c.name.toLowerCase().includes(q) ||
               c.isoCode.toLowerCase().includes(q) ||
-              c.currencyCode.toLowerCase().includes(q)
+              c.currencyCode.toLowerCase().includes(q) ||
+              c.timezone.toLowerCase().includes(q)
           )}
           onEdit={(row) => {
             setEditingId(row.id);
@@ -317,7 +429,15 @@ export function GeographyMasterPage({
                   className="input"
                   required
                   value={countryDraft.name}
-                  onChange={(e) => setCountryDraft((p) => ({ ...p, name: e.target.value }))}
+                  onChange={(e) => {
+                    const name = e.target.value;
+                    const tzList = getTimezonesForCountry(name, countryDraft.isoCode);
+                    setCountryDraft((p) => ({
+                      ...p,
+                      name,
+                      timezone: tzList.includes(p.timezone) ? p.timezone : tzList[0] ?? "",
+                    }));
+                  }}
                 />
               </div>
               <div className="form-row-2">
@@ -328,9 +448,15 @@ export function GeographyMasterPage({
                     className="input"
                     required
                     value={countryDraft.isoCode}
-                    onChange={(e) =>
-                      setCountryDraft((p) => ({ ...p, isoCode: e.target.value.toUpperCase() }))
-                    }
+                    onChange={(e) => {
+                      const isoCode = e.target.value.toUpperCase();
+                      const tzList = getTimezonesForCountry(countryDraft.name, isoCode);
+                      setCountryDraft((p) => ({
+                        ...p,
+                        isoCode,
+                        timezone: tzList.includes(p.timezone) ? p.timezone : tzList[0] ?? "",
+                      }));
+                    }}
                   />
                 </div>
                 <div className="form-field">
@@ -344,17 +470,36 @@ export function GeographyMasterPage({
                   />
                 </div>
               </div>
-              <div className="form-field">
-                <label htmlFor="c-curr">Currency Code</label>
-                <input
-                  id="c-curr"
-                  className="input"
-                  required
-                  value={countryDraft.currencyCode}
-                  onChange={(e) =>
-                    setCountryDraft((p) => ({ ...p, currencyCode: e.target.value.toUpperCase() }))
-                  }
-                />
+              <div className="form-row-2">
+                <div className="form-field">
+                  <label htmlFor="c-curr">Currency Code</label>
+                  <input
+                    id="c-curr"
+                    className="input"
+                    required
+                    value={countryDraft.currencyCode}
+                    onChange={(e) =>
+                      setCountryDraft((p) => ({ ...p, currencyCode: e.target.value.toUpperCase() }))
+                    }
+                  />
+                </div>
+                <div className="form-field">
+                  <label htmlFor="c-tz">Time Zone</label>
+                  <select
+                    id="c-tz"
+                    className="select"
+                    required
+                    value={countryDraft.timezone}
+                    onChange={(e) => setCountryDraft((p) => ({ ...p, timezone: e.target.value }))}
+                  >
+                    <option value="">Select time zone</option>
+                    {countryTimezoneOptions.map((tz) => (
+                      <option key={tz} value={tz}>
+                        {tz}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
             </>
           )}

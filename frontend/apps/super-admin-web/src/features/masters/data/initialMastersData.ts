@@ -58,9 +58,9 @@ export const INITIAL_MASTERS_STATE: MastersState = {
     },
   ],
   countries: [
-    { id: "c-in", name: "India", isoCode: "IN", phoneCode: "+91", currencyCode: "INR", isActive: true },
-    { id: "c-ae", name: "United Arab Emirates", isoCode: "AE", phoneCode: "+971", currencyCode: "AED", isActive: true },
-    { id: "c-us", name: "United States", isoCode: "US", phoneCode: "+1", currencyCode: "USD", isActive: true },
+    { id: "c-in", name: "India", isoCode: "IN", phoneCode: "+91", currencyCode: "INR", timezone: "Asia/Kolkata", isActive: true },
+    { id: "c-ae", name: "United Arab Emirates", isoCode: "AE", phoneCode: "+971", currencyCode: "AED", timezone: "Asia/Dubai", isActive: true },
+    { id: "c-us", name: "United States", isoCode: "US", phoneCode: "+1", currencyCode: "USD", timezone: "America/New_York", isActive: true },
   ],
   states: [
     { id: "st-mh", countryId: "c-in", name: "Maharashtra", code: "MH", isActive: true },

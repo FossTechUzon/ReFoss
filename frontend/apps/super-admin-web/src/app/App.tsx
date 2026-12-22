@@ -10,6 +10,8 @@ import { DashboardPage } from "../features/dashboard/DashboardPage";
 import { MastersPage } from "../features/masters/MastersPage";
 import { ServicesPage } from "../features/services/ServicesPage";
 import { ProductsPage } from "../features/products/ProductsPage";
+import { ClientsPage } from "../features/clients/ClientsPage";
+import { BranchesPage } from "../features/branches/BranchesPage";
 import type { MasterTabId } from "../features/masters/types";
 
 export function App() {
@@ -134,6 +136,10 @@ export function App() {
           <ServicesPage />
         ) : activeId === "products" ? (
           <ProductsPage />
+        ) : activeId === "clients" ? (
+          <ClientsPage />
+        ) : activeId === "branches" ? (
+          <BranchesPage />
         ) : (
           <section className="card">
             <p style={{ margin: 0 }}>

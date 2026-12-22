@@ -120,8 +120,8 @@ Active / Suspended
 Approval decision aur payment status separate fields honge.
 
 4. Final Resort Admin menu structure
-Main Menu	Submenus
-Dashboard	Overview, daily operations, revenue
+Main Menu	        Submenus
+Dashboard	        Overview, daily operations, revenue
 Resort Management	Profile, branches, timings
 Employee Management	Employees, attendance, shifts
 Roles & Permissions	Predefined roles, custom roles, permission matrix

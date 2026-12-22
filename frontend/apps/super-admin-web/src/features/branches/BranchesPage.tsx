@@ -1,0 +1,297 @@
+import { useState, type FormEvent } from "react";
+import { DataTable, type Column } from "../../components/DataTable";
+import { Modal } from "../../components/Modal";
+import { StatusBadge } from "../../components/StatusBadge";
+import { INITIAL_MASTERS_STATE } from "../masters/data/initialMastersData";
+import { INITIAL_BRANCHES } from "./initialBranchesData";
+import type { BranchRecord, BranchStatus } from "./types";
+
+export function BranchesPage() {
+  const [branches, setBranches] = useState<BranchRecord[]>(INITIAL_BRANCHES);
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"all" | BranchStatus>("all");
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editing, setEditing] = useState<BranchRecord | null>(null);
+
+  const plans = INITIAL_MASTERS_STATE.plans;
+  const cities = INITIAL_MASTERS_STATE.cities;
+
+  const createEmptyDraft = (): Omit<BranchRecord, "id"> => ({
+    branchName: "",
+    resortName: "",
+    branchManager: "",
+    contactNumber: "",
+    email: "",
+    postalCode: "",
+    city: cities[0]?.name ?? "",
+    address: "",
+    planName: plans[0]?.name ?? "",
+    status: "Active",
+    isActive: true,
+  });
+
+  const [draft, setDraft] = useState<Omit<BranchRecord, "id">>(createEmptyDraft);
+
+  const filtered = branches.filter((b) => {
+    const matchesStatus = statusFilter === "all" || b.status === statusFilter;
+    const q = search.trim().toLowerCase();
+    const matchesSearch =
+      !q ||
+      b.branchName.toLowerCase().includes(q) ||
+      b.resortName.toLowerCase().includes(q) ||
+      b.branchManager.toLowerCase().includes(q) ||
+      b.city.toLowerCase().includes(q) ||
+      b.postalCode.toLowerCase().includes(q);
+    return matchesStatus && matchesSearch;
+  });
+
+  function openCreate() {
+    setEditing(null);
+    setDraft(createEmptyDraft());
+    setModalOpen(true);
+  }
+
+  function openEdit(branch: BranchRecord) {
+    setEditing(branch);
+    const { id: _id, ...rest } = branch;
+    setDraft(rest);
+    setModalOpen(true);
+  }
+
+  function handleSave(e: FormEvent) {
+    e.preventDefault();
+    const payload: Omit<BranchRecord, "id"> = {
+      ...draft,
+      status: draft.isActive ? "Active" : "Inactive",
+    };
+
+    if (editing) {
+      setBranches((prev) =>
+        prev.map((b) => (b.id === editing.id ? { ...payload, id: editing.id } : b))
+      );
+    } else {
+      setBranches((prev) => [{ ...payload, id: `br-${Date.now()}` }, ...prev]);
+    }
+    setModalOpen(false);
+  }
+
+  const columns: Column<BranchRecord>[] = [
+    { key: "branchName", header: "Branch Name", render: (r) => <strong>{r.branchName}</strong> },
+    { key: "resortName", header: "Resort Name", render: (r) => r.resortName },
+    { key: "branchManager", header: "Branch Manager", render: (r) => r.branchManager },
+    {
+      key: "contact",
+      header: "Contact",
+      render: (r) => (
+        <div>
+          <div>{r.contactNumber}</div>
+          <div className="form-hint">{r.email}</div>
+        </div>
+      ),
+    },
+    {
+      key: "location",
+      header: "City / Postal",
+      render: (r) => `${r.city} (${r.postalCode})`,
+    },
+    { key: "planName", header: "Plan", render: (r) => r.planName },
+    {
+      key: "status",
+      header: "Status",
+      render: (r) => <StatusBadge active={r.isActive} />,
+    },
+  ];
+
+  return (
+    <section className="card">
+      <div className="toolbar">
+        <div className="toolbar-left">
+          <input
+            type="search"
+            className="input"
+            placeholder="Search branch, resort, manager, city..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+          <select
+            className="select"
+            aria-label="Filter by status"
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value as "all" | BranchStatus)}
+          >
+            <option value="all">All Status</option>
+            <option value="Active">Active</option>
+            <option value="Inactive">Inactive</option>
+          </select>
+        </div>
+        <button type="button" className="btn btn-create" onClick={openCreate}>
+          + Create
+        </button>
+      </div>
+
+      <DataTable
+        columns={columns}
+        rows={filtered}
+        emptyMessage="No branches found."
+        onEdit={openEdit}
+        onToggleStatus={(row) =>
+          setBranches((prev) =>
+            prev.map((b) => {
+              if (b.id !== row.id) return b;
+              const nextActive = !b.isActive;
+              return { ...b, isActive: nextActive, status: nextActive ? "Active" : "Inactive" };
+            })
+          )
+        }
+        onDelete={(row) => setBranches((prev) => prev.filter((b) => b.id !== row.id))}
+      />
+
+      <Modal
+        open={modalOpen}
+        title={editing ? "Edit Branch" : "Create Branch"}
+        onClose={() => setModalOpen(false)}
+      >
+        <form onSubmit={handleSave} className="form-grid">
+          <div className="form-row-2">
+            <div className="form-field">
+              <label htmlFor="br-name">Branch Name</label>
+              <input
+                id="br-name"
+                className="input"
+                required
+                value={draft.branchName}
+                onChange={(e) => setDraft((p) => ({ ...p, branchName: e.target.value }))}
+              />
+            </div>
+            <div className="form-field">
+              <label htmlFor="br-resort">Resort Name</label>
+              <input
+                id="br-resort"
+                className="input"
+                required
+                value={draft.resortName}
+                onChange={(e) => setDraft((p) => ({ ...p, resortName: e.target.value }))}
+              />
+            </div>
+          </div>
+
+          <div className="form-row-2">
+            <div className="form-field">
+              <label htmlFor="br-manager">Branch Manager</label>
+              <input
+                id="br-manager"
+                className="input"
+                required
+                value={draft.branchManager}
+                onChange={(e) => setDraft((p) => ({ ...p, branchManager: e.target.value }))}
+              />
+            </div>
+            <div className="form-field">
+              <label htmlFor="br-phone">Contact Number</label>
+              <input
+                id="br-phone"
+                className="input"
+                required
+                value={draft.contactNumber}
+                onChange={(e) => setDraft((p) => ({ ...p, contactNumber: e.target.value }))}
+              />
+            </div>
+          </div>
+
+          <div className="form-row-2">
+            <div className="form-field">
+              <label htmlFor="br-email">Email</label>
+              <input
+                id="br-email"
+                type="email"
+                className="input"
+                required
+                value={draft.email}
+                onChange={(e) => setDraft((p) => ({ ...p, email: e.target.value }))}
+              />
+            </div>
+            <div className="form-field">
+              <label htmlFor="br-plan">Plan</label>
+              <select
+                id="br-plan"
+                className="select"
+                value={draft.planName}
+                onChange={(e) => setDraft((p) => ({ ...p, planName: e.target.value }))}
+              >
+                {plans.map((pl) => (
+                  <option key={pl.id} value={pl.name}>
+                    {pl.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div className="form-row-2">
+            <div className="form-field">
+              <label htmlFor="br-city">City</label>
+              <input
+                id="br-city"
+                className="input"
+                required
+                value={draft.city}
+                onChange={(e) => setDraft((p) => ({ ...p, city: e.target.value }))}
+              />
+            </div>
+            <div className="form-field">
+              <label htmlFor="br-postal">Postal Code</label>
+              <input
+                id="br-postal"
+                className="input"
+                required
+                value={draft.postalCode}
+                onChange={(e) => setDraft((p) => ({ ...p, postalCode: e.target.value }))}
+              />
+            </div>
+          </div>
+
+          <div className="form-field">
+            <label htmlFor="br-address">Address</label>
+            <textarea
+              id="br-address"
+              className="textarea"
+              rows={2}
+              required
+              value={draft.address}
+              onChange={(e) => setDraft((p) => ({ ...p, address: e.target.value }))}
+            />
+          </div>
+
+          <label className={`active-pill ${draft.isActive ? "checked" : ""}`}>
+            <input
+              type="checkbox"
+              checked={draft.isActive}
+              onChange={(e) => {
+                const active = e.target.checked;
+                setDraft((p) => ({
+                  ...p,
+                  isActive: active,
+                  status: active ? "Active" : "Inactive",
+                }));
+              }}
+            />
+            <span>Active</span>
+          </label>
+
+          <div className="modal-footer">
+            <button
+              type="button"
+              className="btn btn-cancel btn-md"
+              onClick={() => setModalOpen(false)}
+            >
+              ✕ Cancel
+            </button>
+            <button type="submit" className="btn btn-save btn-md">
+              💾 Save
+            </button>
+          </div>
+        </form>
+      </Modal>
+    </section>
+  );
+}

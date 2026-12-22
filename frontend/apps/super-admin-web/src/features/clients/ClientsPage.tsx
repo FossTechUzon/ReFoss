@@ -1,0 +1,616 @@
+import { useState, type FormEvent } from "react";
+import { DataTable, type Column } from "../../components/DataTable";
+import { Modal } from "../../components/Modal";
+import { StatusBadge } from "../../components/StatusBadge";
+import { INITIAL_MASTERS_STATE } from "../masters/data/initialMastersData";
+import type { BillingCycle } from "../masters/types";
+import { INITIAL_CLIENTS } from "./initialClientsData";
+import type { ClientAccountStatus, ClientRecord } from "./types";
+
+function addMonthsToDate(dateStr: string, months: number): string {
+  if (!dateStr) return "";
+  const date = new Date(`${dateStr}T00:00:00`);
+  if (Number.isNaN(date.getTime())) return "";
+  date.setMonth(date.getMonth() + months);
+  return date.toISOString().slice(0, 10);
+}
+
+function parseList(raw: string): string[] {
+  return raw
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
+export function ClientsPage() {
+  const [clients, setClients] = useState<ClientRecord[]>(INITIAL_CLIENTS);
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"all" | ClientAccountStatus>("all");
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editing, setEditing] = useState<ClientRecord | null>(null);
+
+  const countries = INITIAL_MASTERS_STATE.countries;
+  const states = INITIAL_MASTERS_STATE.states;
+  const cities = INITIAL_MASTERS_STATE.cities;
+  const plans = INITIAL_MASTERS_STATE.plans;
+  const tenures = INITIAL_MASTERS_STATE.tenures;
+
+  const countryById = new Map(countries.map((c) => [c.id, c]));
+  const stateById = new Map(states.map((s) => [s.id, s]));
+  const cityById = new Map(cities.map((c) => [c.id, c]));
+  const planById = new Map(plans.map((p) => [p.id, p]));
+
+  const defaultCountry = countries[0];
+  const defaultState = states.find((s) => s.countryId === defaultCountry?.id) ?? states[0];
+  const defaultCity = cities.find((c) => c.stateId === defaultState?.id) ?? cities[0];
+  const today = new Date().toISOString().slice(0, 10);
+
+  const createEmptyDraft = (): Omit<ClientRecord, "id"> => ({
+    companyName: "",
+    brandName: "",
+    taxNumber: "",
+    contactPersons: [],
+    emails: [],
+    mobileNumbers: [],
+    countryId: defaultCountry?.id ?? "",
+    stateId: defaultState?.id ?? "",
+    cityId: defaultCity?.id ?? "",
+    planId: plans[0]?.id ?? "",
+    billingCycle: "Monthly",
+    tenureMonths: 1,
+    startDate: today,
+    endDate: addMonthsToDate(today, 1),
+    status: "Active",
+    timezone: defaultCountry?.timezone ?? "Asia/Kolkata",
+    currency: defaultCountry?.currencyCode ?? "INR",
+    transactionId: "",
+    invoiceNumber: "",
+    paymentDate: today,
+    website: "",
+    logoUrl: "",
+    username: "",
+    password: "",
+    isActive: true,
+  });
+
+  const [draft, setDraft] = useState<Omit<ClientRecord, "id">>(createEmptyDraft);
+  const [contactsInput, setContactsInput] = useState("");
+  const [emailsInput, setEmailsInput] = useState("");
+  const [mobilesInput, setMobilesInput] = useState("");
+
+  const availableStates = states.filter((s) => s.countryId === draft.countryId);
+  const availableCities = cities.filter((c) => c.stateId === draft.stateId);
+
+  const filtered = clients.filter((c) => {
+    const matchesStatus = statusFilter === "all" || c.status === statusFilter;
+    const q = search.trim().toLowerCase();
+    const matchesSearch =
+      !q ||
+      c.companyName.toLowerCase().includes(q) ||
+      c.brandName.toLowerCase().includes(q) ||
+      c.taxNumber.toLowerCase().includes(q) ||
+      c.emails.some((e) => e.toLowerCase().includes(q)) ||
+      c.contactPersons.some((p) => p.toLowerCase().includes(q));
+    return matchesStatus && matchesSearch;
+  });
+
+  function openCreate() {
+    setEditing(null);
+    setDraft(createEmptyDraft());
+    setContactsInput("");
+    setEmailsInput("");
+    setMobilesInput("");
+    setModalOpen(true);
+  }
+
+  function openEdit(client: ClientRecord) {
+    setEditing(client);
+    const { id: _id, ...rest } = client;
+    setDraft(rest);
+    setContactsInput(client.contactPersons.join(", "));
+    setEmailsInput(client.emails.join(", "));
+    setMobilesInput(client.mobileNumbers.join(", "));
+    setModalOpen(true);
+  }
+
+  function handleCountryChange(countryId: string) {
+    const country = countryById.get(countryId);
+    const nextState = states.find((s) => s.countryId === countryId);
+    const nextCity = nextState ? cities.find((c) => c.stateId === nextState.id) : undefined;
+    setDraft((prev) => ({
+      ...prev,
+      countryId,
+      stateId: nextState?.id ?? "",
+      cityId: nextCity?.id ?? "",
+      timezone: country?.timezone ?? prev.timezone,
+      currency: country?.currencyCode ?? prev.currency,
+    }));
+  }
+
+  function handleStateChange(stateId: string) {
+    const nextCity = cities.find((c) => c.stateId === stateId);
+    setDraft((prev) => ({
+      ...prev,
+      stateId,
+      cityId: nextCity?.id ?? "",
+    }));
+  }
+
+  function handleSave(e: FormEvent) {
+    e.preventDefault();
+    const payload: Omit<ClientRecord, "id"> = {
+      ...draft,
+      contactPersons: parseList(contactsInput),
+      emails: parseList(emailsInput),
+      mobileNumbers: parseList(mobilesInput),
+      isActive: draft.status === "Active",
+    };
+
+    if (editing) {
+      setClients((prev) =>
+        prev.map((c) => (c.id === editing.id ? { ...payload, id: editing.id } : c))
+      );
+    } else {
+      setClients((prev) => [{ ...payload, id: `cl-${Date.now()}` }, ...prev]);
+    }
+    setModalOpen(false);
+  }
+
+  const columns: Column<ClientRecord>[] = [
+    {
+      key: "companyName",
+      header: "Company Name",
+      render: (r) => (
+        <div>
+          <strong>{r.companyName}</strong>
+          <div className="form-hint">{r.brandName}</div>
+        </div>
+      ),
+    },
+    {
+      key: "contact",
+      header: "Contact",
+      render: (r) => (
+        <div>
+          <div>{r.contactPersons.join(", ") || "—"}</div>
+          <div className="form-hint">{r.emails[0] ?? r.mobileNumbers[0] ?? "—"}</div>
+        </div>
+      ),
+    },
+    {
+      key: "location",
+      header: "Location",
+      render: (r) => {
+        const city = cityById.get(r.cityId)?.name;
+        const state = stateById.get(r.stateId)?.name;
+        const country = countryById.get(r.countryId)?.isoCode;
+        return [city, state, country].filter(Boolean).join(", ") || "—";
+      },
+    },
+    {
+      key: "plan",
+      header: "Plan & Cycle",
+      render: (r) => (
+        <div>
+          <strong>{planById.get(r.planId)?.name ?? "—"}</strong>
+          <div className="form-hint">{r.billingCycle}</div>
+        </div>
+      ),
+    },
+    {
+      key: "validity",
+      header: "Validity",
+      render: (r) => `${r.startDate} → ${r.endDate}`,
+    },
+    { key: "taxNumber", header: "Tax / GST / VAT", render: (r) => r.taxNumber || "—" },
+    {
+      key: "status",
+      header: "Status",
+      render: (r) => (
+        <StatusBadge
+          active={r.status === "Active"}
+          activeLabel="Active"
+          inactiveLabel={r.status}
+        />
+      ),
+    },
+  ];
+
+  return (
+    <section className="card">
+      <div className="toolbar">
+        <div className="toolbar-left">
+          <input
+            type="search"
+            className="input"
+            placeholder="Search company, brand, contact, GST..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+          <select
+            className="select"
+            aria-label="Filter by status"
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value as "all" | ClientAccountStatus)}
+          >
+            <option value="all">All Status</option>
+            <option value="Active">Active</option>
+            <option value="Inactive">Inactive</option>
+            <option value="Suspended">Suspended</option>
+          </select>
+        </div>
+        <button type="button" className="btn btn-create" onClick={openCreate}>
+          + Create
+        </button>
+      </div>
+
+      <DataTable
+        columns={columns}
+        rows={filtered}
+        emptyMessage="No clients found."
+        onEdit={openEdit}
+        onToggleStatus={(row) =>
+          setClients((prev) =>
+            prev.map((c) => {
+              if (c.id !== row.id) return c;
+              const nextActive = !c.isActive;
+              return { ...c, isActive: nextActive, status: nextActive ? "Active" : "Suspended" };
+            })
+          )
+        }
+        onDelete={(row) => setClients((prev) => prev.filter((c) => c.id !== row.id))}
+      />
+
+      <Modal
+        open={modalOpen}
+        title={editing ? "Edit Client" : "Create Client"}
+        onClose={() => setModalOpen(false)}
+      >
+        <form onSubmit={handleSave} className="form-grid">
+          <div className="form-row-2">
+            <div className="form-field">
+              <label htmlFor="cl-company">Company Name</label>
+              <input
+                id="cl-company"
+                className="input"
+                required
+                value={draft.companyName}
+                onChange={(e) => setDraft((p) => ({ ...p, companyName: e.target.value }))}
+              />
+            </div>
+            <div className="form-field">
+              <label htmlFor="cl-brand">Brand / Resort Name</label>
+              <input
+                id="cl-brand"
+                className="input"
+                required
+                value={draft.brandName}
+                onChange={(e) => setDraft((p) => ({ ...p, brandName: e.target.value }))}
+              />
+            </div>
+          </div>
+
+          <div className="form-row-2">
+            <div className="form-field">
+              <label htmlFor="cl-tax">Tax / GST / VAT Number</label>
+              <input
+                id="cl-tax"
+                className="input"
+                value={draft.taxNumber}
+                onChange={(e) => setDraft((p) => ({ ...p, taxNumber: e.target.value }))}
+              />
+            </div>
+            <div className="form-field">
+              <label htmlFor="cl-status">Account Status</label>
+              <select
+                id="cl-status"
+                className="select"
+                value={draft.status}
+                onChange={(e) => {
+                  const status = e.target.value as ClientAccountStatus;
+                  setDraft((p) => ({ ...p, status, isActive: status === "Active" }));
+                }}
+              >
+                <option value="Active">Active</option>
+                <option value="Inactive">Inactive</option>
+                <option value="Suspended">Suspended</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="form-field">
+            <label htmlFor="cl-contacts">Contact Person(s) (comma-separated)</label>
+            <input
+              id="cl-contacts"
+              className="input"
+              required
+              placeholder="e.g. Rajesh Sharma, Neha Kulkarni"
+              value={contactsInput}
+              onChange={(e) => setContactsInput(e.target.value)}
+            />
+          </div>
+
+          <div className="form-row-2">
+            <div className="form-field">
+              <label htmlFor="cl-emails">Email(s) (comma-separated)</label>
+              <input
+                id="cl-emails"
+                className="input"
+                required
+                placeholder="e.g. owner@resort.com"
+                value={emailsInput}
+                onChange={(e) => setEmailsInput(e.target.value)}
+              />
+            </div>
+            <div className="form-field">
+              <label htmlFor="cl-mobiles">Mobile Number(s) (comma-separated)</label>
+              <input
+                id="cl-mobiles"
+                className="input"
+                required
+                placeholder="e.g. +91 98201 11223"
+                value={mobilesInput}
+                onChange={(e) => setMobilesInput(e.target.value)}
+              />
+            </div>
+          </div>
+
+          <div className="form-row-2">
+            <div className="form-field">
+              <label htmlFor="cl-country">Country</label>
+              <select
+                id="cl-country"
+                className="select"
+                value={draft.countryId}
+                onChange={(e) => handleCountryChange(e.target.value)}
+              >
+                {countries.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="form-field">
+              <label htmlFor="cl-state">State</label>
+              <select
+                id="cl-state"
+                className="select"
+                value={draft.stateId}
+                onChange={(e) => handleStateChange(e.target.value)}
+              >
+                {availableStates.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div className="form-row-2">
+            <div className="form-field">
+              <label htmlFor="cl-city">City</label>
+              <select
+                id="cl-city"
+                className="select"
+                value={draft.cityId}
+                onChange={(e) => setDraft((p) => ({ ...p, cityId: e.target.value }))}
+              >
+                {availableCities.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="form-field">
+              <label htmlFor="cl-plan">Plan</label>
+              <select
+                id="cl-plan"
+                className="select"
+                value={draft.planId}
+                onChange={(e) => setDraft((p) => ({ ...p, planId: e.target.value }))}
+              >
+                {plans.map((pl) => (
+                  <option key={pl.id} value={pl.id}>
+                    {pl.name} ({pl.billingCycle})
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div className="form-row-2">
+            <div className="form-field">
+              <label htmlFor="cl-cycle">Billing Cycle</label>
+              <select
+                id="cl-cycle"
+                className="select"
+                value={draft.billingCycle}
+                onChange={(e) =>
+                  setDraft((p) => ({ ...p, billingCycle: e.target.value as BillingCycle }))
+                }
+              >
+                <option value="Monthly">Monthly</option>
+                <option value="Quarterly">Quarterly</option>
+                <option value="Yearly">Yearly</option>
+              </select>
+            </div>
+            <div className="form-field">
+              <label htmlFor="cl-tenure">Tenure</label>
+              <select
+                id="cl-tenure"
+                className="select"
+                value={draft.tenureMonths}
+                onChange={(e) => {
+                  const months = Number(e.target.value);
+                  setDraft((p) => ({
+                    ...p,
+                    tenureMonths: months,
+                    endDate: addMonthsToDate(p.startDate, months),
+                  }));
+                }}
+              >
+                {tenures.map((t) => (
+                  <option key={t.id} value={t.months}>
+                    {t.name} ({t.months} mo)
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div className="form-row-2">
+            <div className="form-field">
+              <label htmlFor="cl-start">Start Date</label>
+              <input
+                id="cl-start"
+                type="date"
+                className="input"
+                value={draft.startDate}
+                onChange={(e) => {
+                  const startDate = e.target.value;
+                  setDraft((p) => ({
+                    ...p,
+                    startDate,
+                    endDate: addMonthsToDate(startDate, p.tenureMonths),
+                  }));
+                }}
+              />
+            </div>
+            <div className="form-field">
+              <label htmlFor="cl-end">End Date (auto)</label>
+              <input
+                id="cl-end"
+                type="date"
+                className="input"
+                value={draft.endDate}
+                onChange={(e) => setDraft((p) => ({ ...p, endDate: e.target.value }))}
+              />
+            </div>
+          </div>
+
+          <div className="form-row-2">
+            <div className="form-field">
+              <label htmlFor="cl-tz">Time Zone</label>
+              <input
+                id="cl-tz"
+                className="input"
+                value={draft.timezone}
+                onChange={(e) => setDraft((p) => ({ ...p, timezone: e.target.value }))}
+              />
+            </div>
+            <div className="form-field">
+              <label htmlFor="cl-curr">Currency</label>
+              <input
+                id="cl-curr"
+                className="input"
+                value={draft.currency}
+                onChange={(e) => setDraft((p) => ({ ...p, currency: e.target.value.toUpperCase() }))}
+              />
+            </div>
+          </div>
+
+          <div className="form-row-2">
+            <div className="form-field">
+              <label htmlFor="cl-txn">Transaction ID</label>
+              <input
+                id="cl-txn"
+                className="input"
+                value={draft.transactionId}
+                onChange={(e) => setDraft((p) => ({ ...p, transactionId: e.target.value }))}
+              />
+            </div>
+            <div className="form-field">
+              <label htmlFor="cl-inv">Invoice Number</label>
+              <input
+                id="cl-inv"
+                className="input"
+                value={draft.invoiceNumber}
+                onChange={(e) => setDraft((p) => ({ ...p, invoiceNumber: e.target.value }))}
+              />
+            </div>
+          </div>
+
+          <div className="form-row-2">
+            <div className="form-field">
+              <label htmlFor="cl-paydate">Payment Date</label>
+              <input
+                id="cl-paydate"
+                type="date"
+                className="input"
+                value={draft.paymentDate}
+                onChange={(e) => setDraft((p) => ({ ...p, paymentDate: e.target.value }))}
+              />
+            </div>
+            <div className="form-field">
+              <label htmlFor="cl-website">Website</label>
+              <input
+                id="cl-website"
+                type="url"
+                className="input"
+                placeholder="https://..."
+                value={draft.website}
+                onChange={(e) => setDraft((p) => ({ ...p, website: e.target.value }))}
+              />
+            </div>
+          </div>
+
+          <div className="form-row-2">
+            <div className="form-field">
+              <label htmlFor="cl-user">Username</label>
+              <input
+                id="cl-user"
+                className="input"
+                required
+                value={draft.username}
+                onChange={(e) => setDraft((p) => ({ ...p, username: e.target.value }))}
+              />
+            </div>
+            <div className="form-field">
+              <label htmlFor="cl-pass">Password</label>
+              <input
+                id="cl-pass"
+                type="password"
+                className="input"
+                required={!editing}
+                value={draft.password}
+                onChange={(e) => setDraft((p) => ({ ...p, password: e.target.value }))}
+              />
+            </div>
+          </div>
+
+          <label className={`active-pill ${draft.status === "Active" ? "checked" : ""}`}>
+            <input
+              type="checkbox"
+              checked={draft.status === "Active"}
+              onChange={(e) => {
+                const active = e.target.checked;
+                setDraft((p) => ({
+                  ...p,
+                  isActive: active,
+                  status: active ? "Active" : "Inactive",
+                }));
+              }}
+            />
+            <span>Active</span>
+          </label>
+
+          <div className="modal-footer">
+            <button
+              type="button"
+              className="btn btn-cancel btn-md"
+              onClick={() => setModalOpen(false)}
+            >
+              ✕ Cancel
+            </button>
+            <button type="submit" className="btn btn-save btn-md">
+              💾 Save
+            </button>
+          </div>
+        </form>
+      </Modal>
+    </section>
+  );
+}

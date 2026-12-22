@@ -50,6 +50,7 @@ export interface Country extends MasterBase {
   isoCode: string;
   phoneCode: string;
   currencyCode: string;
+  timezone: string;
 }
 
 export interface StateRegion extends MasterBase {
