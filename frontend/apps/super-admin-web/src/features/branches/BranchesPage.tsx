@@ -3,6 +3,7 @@ import { DataTable, type Column } from "../../components/DataTable";
 import { Modal } from "../../components/Modal";
 import { StatusBadge } from "../../components/StatusBadge";
 import { INITIAL_MASTERS_STATE } from "../masters/data/initialMastersData";
+import { INITIAL_CLIENTS } from "../clients/initialClientsData";
 import { INITIAL_BRANCHES } from "./initialBranchesData";
 import type { BranchRecord, BranchStatus } from "./types";
 
@@ -15,12 +16,17 @@ export function BranchesPage() {
 
   const plans = INITIAL_MASTERS_STATE.plans;
   const cities = INITIAL_MASTERS_STATE.cities;
+  const resortTypes = INITIAL_MASTERS_STATE.resortTypes;
+  const clients = INITIAL_CLIENTS;
 
   const createEmptyDraft = (): Omit<BranchRecord, "id"> => ({
+    clientName: clients[0]?.companyName ?? "",
     branchName: "",
     resortName: "",
+    resortType: resortTypes[0]?.name ?? "",
     branchManager: "",
     contactNumber: "",
+    whatsappNumber: "",
     email: "",
     postalCode: "",
     city: cities[0]?.name ?? "",
@@ -37,9 +43,12 @@ export function BranchesPage() {
     const q = search.trim().toLowerCase();
     const matchesSearch =
       !q ||
+      b.clientName.toLowerCase().includes(q) ||
       b.branchName.toLowerCase().includes(q) ||
       b.resortName.toLowerCase().includes(q) ||
+      b.resortType.toLowerCase().includes(q) ||
       b.branchManager.toLowerCase().includes(q) ||
+      b.whatsappNumber.toLowerCase().includes(q) ||
       b.city.toLowerCase().includes(q) ||
       b.postalCode.toLowerCase().includes(q);
     return matchesStatus && matchesSearch;
@@ -76,8 +85,9 @@ export function BranchesPage() {
   }
 
   const columns: Column<BranchRecord>[] = [
-    { key: "branchName", header: "Branch Name", render: (r) => <strong>{r.branchName}</strong> },
-    { key: "resortName", header: "Resort Name", render: (r) => r.resortName },
+    { key: "resortName", header: "Resort Name", render: (r) => <strong>{r.resortName}</strong> },
+    { key: "clientName", header: "Client Name", render: (r) => r.clientName },
+    { key: "resortType", header: "Resort Type", render: (r) => r.resortType },
     { key: "branchManager", header: "Branch Manager", render: (r) => r.branchManager },
     {
       key: "contact",
@@ -85,13 +95,14 @@ export function BranchesPage() {
       render: (r) => (
         <div>
           <div>{r.contactNumber}</div>
+          {r.whatsappNumber && <div className="form-hint">WA: {r.whatsappNumber}</div>}
           <div className="form-hint">{r.email}</div>
         </div>
       ),
     },
     {
       key: "location",
-      header: "City / Postal",
+      header: "City / Pincode",
       render: (r) => `${r.city} (${r.postalCode})`,
     },
     { key: "planName", header: "Plan", render: (r) => r.planName },
@@ -173,14 +184,20 @@ export function BranchesPage() {
           <div className="form-section">
             <div className="form-section-title">Branch Details</div>
             <div className="form-field">
-              <label htmlFor="br-name">Branch Name</label>
-              <input
-                id="br-name"
-                className="input"
+              <label htmlFor="br-client">Client Name</label>
+              <select
+                id="br-client"
+                className="select"
                 required
-                value={draft.branchName}
-                onChange={(e) => setDraft((p) => ({ ...p, branchName: e.target.value }))}
-              />
+                value={draft.clientName}
+                onChange={(e) => setDraft((p) => ({ ...p, clientName: e.target.value }))}
+              >
+                {clients.map((cl) => (
+                  <option key={cl.id} value={cl.companyName}>
+                    {cl.companyName}
+                  </option>
+                ))}
+              </select>
             </div>
             <div className="form-field">
               <label htmlFor="br-resort">Resort Name</label>
@@ -191,6 +208,22 @@ export function BranchesPage() {
                 value={draft.resortName}
                 onChange={(e) => setDraft((p) => ({ ...p, resortName: e.target.value }))}
               />
+            </div>
+            <div className="form-field">
+              <label htmlFor="br-resort-type">Resort Type</label>
+              <select
+                id="br-resort-type"
+                className="select"
+                required
+                value={draft.resortType}
+                onChange={(e) => setDraft((p) => ({ ...p, resortType: e.target.value }))}
+              >
+                {resortTypes.map((rt) => (
+                  <option key={rt.id} value={rt.name}>
+                    {rt.name}
+                  </option>
+                ))}
+              </select>
             </div>
             <div className="form-field">
               <label htmlFor="br-plan">Plan</label>
@@ -232,6 +265,15 @@ export function BranchesPage() {
               />
             </div>
             <div className="form-field">
+              <label htmlFor="br-whatsapp">WhatsApp Number</label>
+              <input
+                id="br-whatsapp"
+                className="input"
+                value={draft.whatsappNumber}
+                onChange={(e) => setDraft((p) => ({ ...p, whatsappNumber: e.target.value }))}
+              />
+            </div>
+            <div className="form-field">
               <label htmlFor="br-email">Email</label>
               <input
                 id="br-email"
@@ -257,7 +299,7 @@ export function BranchesPage() {
               />
             </div>
             <div className="form-field">
-              <label htmlFor="br-postal">Postal Code</label>
+              <label htmlFor="br-postal">Pincode</label>
               <input
                 id="br-postal"
                 className="input"

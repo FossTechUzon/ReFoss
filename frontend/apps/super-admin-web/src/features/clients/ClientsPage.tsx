@@ -3,7 +3,6 @@ import { DataTable, type Column } from "../../components/DataTable";
 import { Modal } from "../../components/Modal";
 import { StatusBadge } from "../../components/StatusBadge";
 import { INITIAL_MASTERS_STATE } from "../masters/data/initialMastersData";
-import type { BillingCycle } from "../masters/types";
 import { INITIAL_CLIENTS } from "./initialClientsData";
 import type { ClientAccountStatus, ClientRecord } from "./types";
 
