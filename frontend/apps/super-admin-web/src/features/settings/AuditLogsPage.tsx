@@ -140,7 +140,7 @@ export function AuditLogsPage() {
       </section>
 
       <section className="card" style={{ padding: 0, overflowX: "auto" }}>
-        <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.88rem" }}>
+        <table className="data-table" style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.88rem" }}>
           <thead>
             <tr style={{ background: "#f8fafc", borderBottom: "1px solid #e2e8f0", textAlign: "left" }}>
               <th style={{ padding: "12px 14px" }}>Timestamp</th>

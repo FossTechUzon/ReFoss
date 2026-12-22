@@ -330,7 +330,7 @@ export function ClientsPage({ onAddBranch }: ClientsPageProps) {
                 id="cl-contacts"
                 className="input"
                 required
-                placeholder="e.g. Rajesh Sharma, Neha Kulkarni"
+                placeholder="e.g. Rajesh Sharma,"
                 value={contactsInput}
                 onChange={(e) => setContactsInput(e.target.value)}
               />

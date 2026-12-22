@@ -790,6 +790,16 @@ body {
 
 .data-table th,
 .data-table td {
+  border-right: 1px solid #e2e8f0;
+}
+
+.data-table th:last-child,
+.data-table td:last-child {
+  border-right: none;
+}
+
+.data-table th,
+.data-table td {
   text-align: left;
   padding: 10px 12px;
   border-bottom: 1px solid #e2e8f0;

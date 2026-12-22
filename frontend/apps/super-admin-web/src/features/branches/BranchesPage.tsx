@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { DataTable, type Column } from "../../components/DataTable";
 import { Modal } from "../../components/Modal";
 import { StatusBadge } from "../../components/StatusBadge";
@@ -6,7 +6,12 @@ import { INITIAL_MASTERS_STATE } from "../masters/data/initialMastersData";
 import { INITIAL_BRANCHES } from "./initialBranchesData";
 import type { BranchRecord, BranchStatus } from "./types";
 
-export function BranchesPage() {
+export interface BranchesPageProps {
+  autoOpenCreate?: boolean;
+  onAutoOpenHandled?: () => void;
+}
+
+export function BranchesPage({ autoOpenCreate = false, onAutoOpenHandled }: BranchesPageProps) {
   const [branches, setBranches] = useState<BranchRecord[]>(INITIAL_BRANCHES);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | BranchStatus>("all");
@@ -31,6 +36,15 @@ export function BranchesPage() {
   });
 
   const [draft, setDraft] = useState<Omit<BranchRecord, "id">>(createEmptyDraft);
+
+  useEffect(() => {
+    if (autoOpenCreate) {
+      setEditing(null);
+      setDraft(createEmptyDraft());
+      setModalOpen(true);
+      onAutoOpenHandled?.();
+    }
+  }, [autoOpenCreate]);
 
   const filtered = branches.filter((b) => {
     const matchesStatus = statusFilter === "all" || b.status === statusFilter;

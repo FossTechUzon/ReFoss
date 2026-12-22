@@ -6,7 +6,7 @@ export const INITIAL_CLIENTS: ClientRecord[] = [
     companyName: "AquaSplash Hospitality Pvt Ltd",
     brandName: "AquaSplash Water Park",
     taxNumber: "27AABCA1234F1Z5",
-    contactPersons: ["Rajesh Sharma", "Neha Kulkarni"],
+    contactPersons: ["Rajesh Sharma",],
     emails: ["rajesh@aquasplash.in", "accounts@aquasplash.in"],
     mobileNumbers: ["+91 98201 11223", "+91 98201 44556"],
     countryId: "c-in",

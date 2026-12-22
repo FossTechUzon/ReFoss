@@ -156,7 +156,7 @@ export const SUPER_ADMIN_NAV: NavItem[] = [
   },
   {
     id: "plans",
-    label: "Plans",
+    label: "Packages",
   },
   {
     id: "settings",

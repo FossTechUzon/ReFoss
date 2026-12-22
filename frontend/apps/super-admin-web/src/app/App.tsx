@@ -25,6 +25,7 @@ export function App() {
   const [activeSettingsTab, setActiveSettingsTab] = useState<SettingsTabId>(initialRoute.settingsTabId);
   const [mastersOpen, setMastersOpen] = useState(true);
   const [settingsOpen, setSettingsOpen] = useState(initialRoute.sectionId === "settings");
+  const [openAddBranch, setOpenAddBranch] = useState(false);
 
   const navigate = (
     sectionId: SuperAdminSectionId,
@@ -195,9 +196,17 @@ export function App() {
         ) : activeId === "products" ? (
           <ProductsPage />
         ) : activeId === "clients" ? (
-          <ClientsPage onAddBranch={() => navigate("branches")} />
+          <ClientsPage
+            onAddBranch={() => {
+              setOpenAddBranch(true);
+              navigate("branches");
+            }}
+          />
         ) : activeId === "branches" ? (
-          <BranchesPage />
+          <BranchesPage
+            autoOpenCreate={openAddBranch}
+            onAutoOpenHandled={() => setOpenAddBranch(false)}
+          />
         ) : activeId === "plans" ? (
           <MastersPage activeTab="plans" />
         ) : activeId === "settings" ? (
