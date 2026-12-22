@@ -3,7 +3,6 @@ import { DataTable, type Column } from "../../components/DataTable";
 import { Modal } from "../../components/Modal";
 import { StatusBadge } from "../../components/StatusBadge";
 import { INITIAL_MASTERS_STATE } from "../masters/data/initialMastersData";
-import type { BillingCycle } from "../masters/types";
 import { INITIAL_CLIENTS } from "./initialClientsData";
 import type { ClientAccountStatus, ClientRecord } from "./types";
 
@@ -23,10 +22,10 @@ function parseList(raw: string): string[] {
 }
 
 export interface ClientsPageProps {
-  onAddBranch?: (client: ClientItem) => void;
+  onAddBranch?: (client: ClientRecord) => void;
 }
 
-export function ClientsPage({ onAddBranch }: ClientsPageProps) {
+export function ClientsPage({ onAddBranch }: ClientsPageProps = {}) {
   const [clients, setClients] = useState<ClientRecord[]>(INITIAL_CLIENTS);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | ClientAccountStatus>("all");
