@@ -34,6 +34,49 @@ export interface NavItem {
   subItems?: string[];
 }
 
+export function slugifyLabel(label: string): string {
+  return label
+    .toLowerCase()
+    .replace(/&/g, "and")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
+export function getPagePath(sectionId: SuperAdminSectionId, masterTabId?: MasterTabId): string {
+  if (sectionId === "masters") {
+    const sub = MASTER_SUB_NAV.find((item) => item.id === (masterTabId ?? "resort-types")) ?? MASTER_SUB_NAV[0];
+    return `/masters/${slugifyLabel(sub.label)}`;
+  }
+  const navItem = SUPER_ADMIN_NAV.find((item) => item.id === sectionId);
+  return `/${slugifyLabel(navItem?.label ?? sectionId)}`;
+}
+
+export function parsePagePath(pathname: string): {
+  sectionId: SuperAdminSectionId;
+  masterTabId: MasterTabId;
+} {
+  const clean = pathname.replace(/\/+$/, "").toLowerCase();
+  if (!clean || clean === "/") {
+    return { sectionId: "dashboard", masterTabId: "resort-types" };
+  }
+
+  if (clean === "/masters" || clean.startsWith("/masters/")) {
+    const subSlug = clean.replace(/^\/masters\/?/, "");
+    const matchedSub = MASTER_SUB_NAV.find((item) => slugifyLabel(item.label) === subSlug);
+    return {
+      sectionId: "masters",
+      masterTabId: matchedSub?.id ?? "resort-types",
+    };
+  }
+
+  const sectionSlug = clean.replace(/^\//, "");
+  const matchedSection = SUPER_ADMIN_NAV.find((item) => slugifyLabel(item.label) === sectionSlug);
+  return {
+    sectionId: matchedSection?.id ?? "dashboard",
+    masterTabId: "resort-types",
+  };
+}
+
 export const SUPER_ADMIN_NAV: NavItem[] = [
   {
     id: "dashboard",

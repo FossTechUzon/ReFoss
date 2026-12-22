@@ -8,15 +8,16 @@ Purpose: Overall SaaS platform overview.
 - Total Resorts
 
 2. Master
-Resort type ( Water park, Water Resort)
-Payment Method (Cash ,Card ,UPI)
-Tenure (Monthly, Quaterly , Annually, Semi-Anually, Multi Year)
-Food Type (Veg, Non-Veg, Jain)
-Service Category
+-Resort type ( Water park, Water Resort)
+-Payment Method (Cash ,Card ,UPI)
+-Tenure (Monthly, Quaterly , Annually, Semi-Anually, Multi Year)
+-Food Type (Veg, Non-Veg, Jain)
+-Service Category
 -Pincode (- projectzen reference)
 - Country
 - State
 - City
+
 -Plans -dropdown
 - Plan Name
 - Description
@@ -24,7 +25,7 @@ Service Category
 - Plan Price
 - Maximum Branches
 - Maximum Users
-- Role (designation)
+- Role (designation)   
 department
 
 

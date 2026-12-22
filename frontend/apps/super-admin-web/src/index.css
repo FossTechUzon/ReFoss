@@ -23,7 +23,7 @@ body {
 }
 
 .sidebar {
-  background: #0f172a;
+  background: #5a3497;
   color: #e2e8f0;
   padding: 20px 14px;
   display: flex;
@@ -45,7 +45,7 @@ body {
 .brand p {
   margin: 2px 0 0;
   font-size: 0.78rem;
-  color: #94a3b8;
+  color: #f0f6ff;
 }
 
 .nav {
@@ -58,7 +58,7 @@ body {
   width: 100%;
   border: 0;
   background: transparent;
-  color: #cbd5e1;
+  color: #ffffff;
   text-align: left;
   padding: 10px 12px;
   border-radius: 8px;
@@ -67,12 +67,12 @@ body {
 }
 
 .nav-item:hover {
-  background: rgba(148, 163, 184, 0.14);
+  background: rgba(0, 0, 0, 0.14);
   color: #ffffff;
 }
 
 .nav-item.active {
-  background: #2563eb;
+  background: #9752f1;
   color: #ffffff;
   font-weight: 600;
 }
@@ -100,14 +100,14 @@ body {
   gap: 2px;
   margin: 4px 0 6px 12px;
   padding-left: 10px;
-  border-left: 1px solid rgba(148, 163, 184, 0.25);
+  border-left: 1px solid rgba(208, 218, 231, 0.25);
 }
 
 .nav-subitem {
   width: 100%;
   border: 0;
   background: transparent;
-  color: #94a3b8;
+  color: #e6e3e3;
   text-align: left;
   padding: 7px 10px;
   border-radius: 6px;
@@ -116,13 +116,13 @@ body {
 }
 
 .nav-subitem:hover {
-  background: rgba(148, 163, 184, 0.14);
+  background: rgba(207, 181, 231, 0.14);
   color: #ffffff;
 }
 
 .nav-subitem.active {
-  background: rgba(37, 99, 235, 0.22);
-  color: #93c5fd;
+  background: rgba(223, 211, 243, 0.22);
+  color: #f8f4fa;
   font-weight: 600;
 }
 
@@ -141,7 +141,7 @@ body {
 
 .header p {
   margin: 4px 0 0;
-  color: #475569;
+  color: #ffffff;
   font-size: 0.92rem;
 }
 
