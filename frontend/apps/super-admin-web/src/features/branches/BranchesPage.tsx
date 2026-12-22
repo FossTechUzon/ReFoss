@@ -15,6 +15,7 @@ export function BranchesPage() {
   const [editing, setEditing] = useState<BranchRecord | null>(null);
 
   const plans = INITIAL_MASTERS_STATE.plans;
+  const planByName = new Map(plans.map((p) => [p.name, p]));
   const cities = INITIAL_MASTERS_STATE.cities;
   const resortTypes = INITIAL_MASTERS_STATE.resortTypes;
   const clients = INITIAL_CLIENTS;
@@ -85,7 +86,7 @@ export function BranchesPage() {
   }
 
   const columns: Column<BranchRecord>[] = [
-    { key: "resortName", header: "Resort Name", render: (r) => <strong>{r.resortName}</strong> },
+    { key: "resortName", header: "Branch Name", render: (r) => <strong>{r.resortName}</strong> },
     { key: "clientName", header: "Client Name", render: (r) => r.clientName },
     { key: "resortType", header: "Resort Type", render: (r) => r.resortType },
     { key: "branchManager", header: "Branch Manager", render: (r) => r.branchManager },
@@ -102,10 +103,26 @@ export function BranchesPage() {
     },
     {
       key: "location",
-      header: "City / Pincode",
-      render: (r) => `${r.city} (${r.postalCode})`,
+      header: "City",
+      render: (r) => r.city,
     },
     { key: "planName", header: "Plan", render: (r) => r.planName },
+    {
+      key: "pricing",
+      header: "Pricing",
+      render: (r) => {
+        const plan = planByName.get(r.planName);
+        if (!plan) return "—";
+        return (
+          <div>
+            <strong>₹{plan.indiaPrice.toLocaleString("en-IN")}</strong>
+            <div className="form-hint">
+              Foreign (5×): ₹{plan.foreignPrice.toLocaleString("en-IN")}
+            </div>
+          </div>
+        );
+      },
+    },
     {
       key: "status",
       header: "Status",
@@ -201,7 +218,7 @@ export function BranchesPage() {
               </select>
             </div>
             <div className="form-field">
-              <label htmlFor="br-resort">Resort Name</label>
+              <label htmlFor="br-resort">Branch Name</label>
               <input
                 id="br-resort"
                 className="input"

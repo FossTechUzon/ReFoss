@@ -22,10 +22,10 @@ function parseList(raw: string): string[] {
 }
 
 export interface ClientsPageProps {
-  onAddBranch?: (client: ClientItem) => void;
+  onAddBranch?: (client: ClientRecord) => void;
 }
 
-export function ClientsPage({ onAddBranch }: ClientsPageProps) {
+export function ClientsPage({ onAddBranch }: ClientsPageProps = {}) {
   const [clients, setClients] = useState<ClientRecord[]>(INITIAL_CLIENTS);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | ClientAccountStatus>("all");
