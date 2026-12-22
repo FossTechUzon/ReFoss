@@ -87,9 +87,8 @@ export function App() {
                 <div key={item.id} className="nav-group">
                   <button
                     type="button"
-                    className={`nav-item nav-item-parent ${
-                      activeId === "masters" ? "active" : ""
-                    }`}
+                    className={`nav-item nav-item-parent ${activeId === "masters" ? "active" : ""
+                      }`}
                     aria-expanded={mastersOpen}
                     onClick={() => {
                       if (activeId === "masters") {
@@ -109,9 +108,8 @@ export function App() {
                         <button
                           key={sub.id}
                           type="button"
-                          className={`nav-subitem ${
-                            activeId === "masters" && activeMasterTab === sub.id ? "active" : ""
-                          }`}
+                          className={`nav-subitem ${activeId === "masters" && activeMasterTab === sub.id ? "active" : ""
+                            }`}
                           onClick={() => navigate("masters", sub.id)}
                         >
                           {sub.label}
@@ -128,9 +126,8 @@ export function App() {
                 <div key={item.id} className="nav-group">
                   <button
                     type="button"
-                    className={`nav-item nav-item-parent ${
-                      activeId === "settings" ? "active" : ""
-                    }`}
+                    className={`nav-item nav-item-parent ${activeId === "settings" ? "active" : ""
+                      }`}
                     aria-expanded={settingsOpen}
                     onClick={() => {
                       if (activeId === "settings") {
@@ -150,9 +147,8 @@ export function App() {
                         <button
                           key={sub.id}
                           type="button"
-                          className={`nav-subitem ${
-                            activeId === "settings" && activeSettingsTab === sub.id ? "active" : ""
-                          }`}
+                          className={`nav-subitem ${activeId === "settings" && activeSettingsTab === sub.id ? "active" : ""
+                            }`}
                           onClick={() => navigate("settings", undefined, sub.id)}
                         >
                           {sub.label}
