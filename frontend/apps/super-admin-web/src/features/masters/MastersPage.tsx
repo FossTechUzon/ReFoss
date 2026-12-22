@@ -136,6 +136,7 @@ export function MastersPage({ activeTab }: MastersPageProps) {
       {activeTab === "plans" && (
         <SubscriptionPlansPage
           plans={state.plans}
+          billingCycles={state.tenures}
           onChange={(plans) => setState((prev) => ({ ...prev, plans }))}
         />
       )}

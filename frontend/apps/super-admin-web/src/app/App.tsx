@@ -195,9 +195,11 @@ export function App() {
         ) : activeId === "products" ? (
           <ProductsPage />
         ) : activeId === "clients" ? (
-          <ClientsPage />
+          <ClientsPage onAddBranch={() => navigate("branches")} />
         ) : activeId === "branches" ? (
           <BranchesPage />
+        ) : activeId === "plans" ? (
+          <MastersPage activeTab="plans" />
         ) : activeId === "settings" ? (
           activeSettingsTab === "audit-logs" ? <AuditLogsPage /> : <CompanyProfilePage />
         ) : (

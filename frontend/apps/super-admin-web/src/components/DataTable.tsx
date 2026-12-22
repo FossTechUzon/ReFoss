@@ -11,6 +11,7 @@ export interface DataTableProps<T extends { id: string }> {
   columns: Column<T>[];
   rows: T[];
   emptyMessage?: string;
+  onAddBranch?: (row: T) => void;
   onEdit?: (row: T) => void;
   onDetails?: (row: T) => void;
   onToggleStatus?: (row: T) => void;
@@ -26,6 +27,7 @@ export function DataTable<T extends { id: string; isActive?: boolean }>({
   columns,
   rows,
   emptyMessage = "No records found.",
+  onAddBranch,
   onEdit,
   onDetails,
   onToggleStatus,
@@ -34,7 +36,7 @@ export function DataTable<T extends { id: string; isActive?: boolean }>({
   const [openRowId, setOpenRowId] = useState<string | null>(null);
   const [menuPos, setMenuPos] = useState<MenuPosition | null>(null);
   const [detailsRow, setDetailsRow] = useState<T | null>(null);
-  const hasActions = Boolean(onEdit || onDetails || onToggleStatus || onDelete);
+  const hasActions = Boolean(onAddBranch || onEdit || onDetails || onToggleStatus || onDelete);
 
   useEffect(() => {
     if (!openRowId) return;
@@ -127,6 +129,24 @@ export function DataTable<T extends { id: string; isActive?: boolean }>({
                               role="menu"
                               style={{ top: menuPos.top, left: menuPos.left }}
                             >
+                              {onAddBranch && (
+                                <button
+                                  type="button"
+                                  role="menuitem"
+                                  className="action-dropdown-item"
+                                  onClick={() => {
+                                    closeMenu();
+                                    onAddBranch(row);
+                                  }}
+                                >
+                                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                    <line x1="12" y1="5" x2="12" y2="19" />
+                                    <line x1="5" y1="12" x2="19" y2="12" />
+                                  </svg>
+                                  <span>Add Branch</span>
+                                </button>
+                              )}
+
                               {onEdit && (
                                 <button
                                   type="button"

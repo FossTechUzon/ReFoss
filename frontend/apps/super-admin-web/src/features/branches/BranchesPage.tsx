@@ -160,6 +160,7 @@ export function BranchesPage() {
       <Modal
         open={modalOpen}
         title={editing ? "Edit Branch" : "Create Branch"}
+        size="lg"
         onClose={() => setModalOpen(false)}
       >
         <form onSubmit={handleSave} className="form-grid">
