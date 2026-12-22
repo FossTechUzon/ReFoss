@@ -212,7 +212,7 @@ export function SimpleLookupMasterPage<T extends MasterBase>({
           })}
 
           {!hideStatus && (
-            <label className="form-checkbox">
+            <label className={`active-pill ${draft.isActive ? "checked" : ""}`}>
               <input
                 type="checkbox"
                 checked={draft.isActive}
@@ -220,20 +220,20 @@ export function SimpleLookupMasterPage<T extends MasterBase>({
                   setDraft((prev) => ({ ...prev, isActive: e.target.checked }))
                 }
               />
-              Active
+              <span>Active</span>
             </label>
           )}
 
           <div className="modal-footer">
             <button
               type="button"
-              className="btn btn-cancel"
+              className="btn btn-cancel btn-md"
               onClick={() => setModalOpen(false)}
             >
-              Cancel
+              ✕ Cancel
             </button>
-            <button type="submit" className="btn btn-save">
-              {editingItem ? "Save Changes" : `Create ${singularLabel}`}
+            <button type="submit" className="btn btn-save btn-md">
+              💾 Save
             </button>
           </div>
         </form>

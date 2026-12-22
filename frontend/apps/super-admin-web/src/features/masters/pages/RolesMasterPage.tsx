@@ -162,25 +162,25 @@ export function RolesMasterPage({ roles, departments, onChange }: RolesMasterPag
             />
           </div>
 
-          <label className="form-checkbox">
+          <label className={`active-pill ${draft.isActive ? "checked" : ""}`}>
             <input
               type="checkbox"
               checked={draft.isActive}
               onChange={(e) => setDraft((p) => ({ ...p, isActive: e.target.checked }))}
             />
-            Active
+            <span>Active</span>
           </label>
 
           <div className="modal-footer">
             <button
               type="button"
-              className="btn btn-cancel"
+              className="btn btn-cancel btn-md"
               onClick={() => setModalOpen(false)}
             >
-              Cancel
+              ✕ Cancel
             </button>
-            <button type="submit" className="btn btn-save">
-              {editing ? "Save Changes" : "Create Role"}
+            <button type="submit" className="btn btn-save btn-md">
+              💾 Save
             </button>
           </div>
         </form>

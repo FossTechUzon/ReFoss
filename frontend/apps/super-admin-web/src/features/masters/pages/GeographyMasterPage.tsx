@@ -478,16 +478,56 @@ export function GeographyMasterPage({
             </>
           )}
 
+          <label
+            className={`active-pill ${
+              (geoTab === "countries"
+                ? countryDraft.isActive
+                : geoTab === "states"
+                ? stateDraft.isActive
+                : geoTab === "cities"
+                ? cityDraft.isActive
+                : pincodeDraft.isActive)
+                ? "checked"
+                : ""
+            }`}
+          >
+            <input
+              type="checkbox"
+              checked={
+                geoTab === "countries"
+                  ? countryDraft.isActive
+                  : geoTab === "states"
+                  ? stateDraft.isActive
+                  : geoTab === "cities"
+                  ? cityDraft.isActive
+                  : pincodeDraft.isActive
+              }
+              onChange={(e) => {
+                const checked = e.target.checked;
+                if (geoTab === "countries") {
+                  setCountryDraft((p) => ({ ...p, isActive: checked }));
+                } else if (geoTab === "states") {
+                  setStateDraft((p) => ({ ...p, isActive: checked }));
+                } else if (geoTab === "cities") {
+                  setCityDraft((p) => ({ ...p, isActive: checked }));
+                } else {
+                  setPincodeDraft((p) => ({ ...p, isActive: checked }));
+                }
+              }}
+            />
+            <span>Active</span>
+          </label>
+
           <div className="modal-footer">
             <button
               type="button"
-              className="btn btn-cancel"
+              className="btn btn-cancel btn-md"
               onClick={() => setModalOpen(false)}
             >
-              Cancel
+              ✕ Cancel
             </button>
-            <button type="submit" className="btn btn-save">
-              {editingId ? "Save Changes" : `Create ${addLabel}`}
+            <button type="submit" className="btn btn-save btn-md">
+              💾 Save
             </button>
           </div>
         </form>
