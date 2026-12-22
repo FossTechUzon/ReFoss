@@ -118,6 +118,7 @@ Active / Suspended
 
 
 Approval decision aur payment status separate fields honge.
+
 4. Final Resort Admin menu structure
 Main Menu	Submenus
 Dashboard	Overview, daily operations, revenue

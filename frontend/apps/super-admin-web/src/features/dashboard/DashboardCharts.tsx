@@ -59,7 +59,6 @@ export function DashboardCharts() {
           <div className="chart-header">
             <div>
               <h3>Subscription Revenue &amp; Client Growth</h3>
-              <p>Last 6 months platform trend (₹ Lakhs vs Active Clients)</p>
             </div>
             <div className="chart-legend">
               <span className="legend-item">
@@ -159,7 +158,7 @@ export function DashboardCharts() {
           <div className="chart-header">
             <div>
               <h3>Client Onboarding Funnel</h3>
-              <p>Approved vs pending client registrations</p>
+              {/* <p>Approved vs pending client registrations</p>  */}
             </div>
             <div className="chart-legend">
               <span className="legend-item">
