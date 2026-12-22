@@ -36,8 +36,8 @@ Tax mapping with country wise
 4. Product-Name ,Slug , Image , DESCRIPTION ,Price ,discount(%),final price
 
 5.Client List
-- company name  
-- GST 
+- company name
+- GST
 - contact person Name (Multiple selection)
 - Email(Multiple selection)
 - Mobile Number(Multiple selection)
@@ -78,27 +78,8 @@ Branch List
 - Actions
 
 
-6. Resort Subscriptions
-- Resort Name
-- Subscription Plan
-- Start Date
-- End Date
-- Billing Cycle
-- Subscription Amount
-- Discount
-- Tax
-- Final Amount
-- Subscription Status
-- Auto Renewal
-- Renewal Date
-- Payment Amount
-- Currency
-- Payment Method
-- Payment Gateway
-- Transaction Status
-- Payment Reference
-- Invoice Download
 
-4. Settings
+
+6. Settings
 - Audits logs
--company profile 
+-company profile

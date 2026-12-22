@@ -111,8 +111,8 @@ export function SubscriptionPlansPage({ plans, onChange }: SubscriptionPlansPage
             <option value="Yearly">Yearly</option>
           </select>
         </div>
-        <button type="button" className="btn btn-primary" onClick={openCreate}>
-          + Add Plan
+        <button type="button" className="btn btn-create" onClick={openCreate}>
+          + Create
         </button>
       </div>
 
@@ -261,12 +261,12 @@ export function SubscriptionPlansPage({ plans, onChange }: SubscriptionPlansPage
           <div className="modal-footer">
             <button
               type="button"
-              className="btn btn-secondary"
+              className="btn btn-cancel"
               onClick={() => setModalOpen(false)}
             >
               Cancel
             </button>
-            <button type="submit" className="btn btn-primary">
+            <button type="submit" className="btn btn-save">
               {editing ? "Save Changes" : "Create Plan"}
             </button>
           </div>

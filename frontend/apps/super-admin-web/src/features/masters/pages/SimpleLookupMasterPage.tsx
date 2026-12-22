@@ -131,8 +131,8 @@ export function SimpleLookupMasterPage<T extends MasterBase>({
             <option value="inactive">Inactive</option>
           </select>
         </div>
-        <button type="button" className="btn btn-primary" onClick={openCreate}>
-          + Add {singularLabel}
+        <button type="button" className="btn btn-create" onClick={openCreate}>
+          + Create
         </button>
       </div>
 
@@ -219,12 +219,12 @@ export function SimpleLookupMasterPage<T extends MasterBase>({
           <div className="modal-footer">
             <button
               type="button"
-              className="btn btn-secondary"
+              className="btn btn-cancel"
               onClick={() => setModalOpen(false)}
             >
               Cancel
             </button>
-            <button type="submit" className="btn btn-primary">
+            <button type="submit" className="btn btn-save">
               {editingItem ? "Save Changes" : `Create ${singularLabel}`}
             </button>
           </div>

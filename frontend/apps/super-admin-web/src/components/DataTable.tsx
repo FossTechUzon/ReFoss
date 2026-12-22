@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { Modal } from "./Modal";
 
 export interface Column<T> {
   key: string;
@@ -11,13 +12,14 @@ export interface DataTableProps<T extends { id: string }> {
   rows: T[];
   emptyMessage?: string;
   onEdit?: (row: T) => void;
+  onDetails?: (row: T) => void;
   onToggleStatus?: (row: T) => void;
   onDelete?: (row: T) => void;
 }
 
 interface MenuPosition {
   top: number;
-  right: number;
+  left: number;
 }
 
 export function DataTable<T extends { id: string; isActive?: boolean }>({
@@ -25,12 +27,14 @@ export function DataTable<T extends { id: string; isActive?: boolean }>({
   rows,
   emptyMessage = "No records found.",
   onEdit,
+  onDetails,
   onToggleStatus,
   onDelete,
 }: DataTableProps<T>) {
   const [openRowId, setOpenRowId] = useState<string | null>(null);
   const [menuPos, setMenuPos] = useState<MenuPosition | null>(null);
-  const hasActions = Boolean(onEdit || onToggleStatus || onDelete);
+  const [detailsRow, setDetailsRow] = useState<T | null>(null);
+  const hasActions = Boolean(onEdit || onDetails || onToggleStatus || onDelete);
 
   useEffect(() => {
     if (!openRowId) return;
@@ -63,112 +67,176 @@ export function DataTable<T extends { id: string; isActive?: boolean }>({
     const rect = buttonEl.getBoundingClientRect();
     setOpenRowId(rowId);
     setMenuPos({
-      top: rect.bottom + 4,
-      right: window.innerWidth - rect.right,
+      top: rect.bottom + 6,
+      left: rect.left,
     });
   }
 
+  function closeMenu() {
+    setOpenRowId(null);
+    setMenuPos(null);
+  }
+
   return (
-    <div className="table-wrap">
-      <table className="data-table">
-        <thead>
-          <tr>
-            {columns.map((col) => (
-              <th key={col.key}>{col.header}</th>
-            ))}
-            {hasActions && <th className="actions-col">Actions</th>}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.length === 0 ? (
+    <>
+      <div className="table-wrap">
+        <table className="data-table">
+          <thead>
             <tr>
-              <td colSpan={columns.length + (hasActions ? 1 : 0)} className="empty-cell">
-                {emptyMessage}
-              </td>
+              {hasActions && <th className="actions-col">Action</th>}
+              {columns.map((col) => (
+                <th key={col.key}>{col.header}</th>
+              ))}
             </tr>
-          ) : (
-            rows.map((row) => {
-              const isOpen = openRowId === row.id;
-              return (
-                <tr key={row.id}>
-                  {columns.map((col) => (
-                    <td key={col.key}>{col.render(row)}</td>
-                  ))}
-                  {hasActions && (
-                    <td className="actions-cell">
-                      <div
-                        className="action-menu"
-                        onMouseDown={(e) => e.stopPropagation()}
-                      >
-                        <button
-                          type="button"
-                          className="action-trigger"
-                          aria-label="Row actions"
-                          aria-haspopup="menu"
-                          aria-expanded={isOpen}
-                          onClick={(e) => toggleMenu(row.id, e.currentTarget)}
+          </thead>
+          <tbody>
+            {rows.length === 0 ? (
+              <tr>
+                <td colSpan={columns.length + (hasActions ? 1 : 0)} className="empty-cell">
+                  {emptyMessage}
+                </td>
+              </tr>
+            ) : (
+              rows.map((row) => {
+                const isOpen = openRowId === row.id;
+                return (
+                  <tr key={row.id}>
+                    {hasActions && (
+                      <td className="actions-cell">
+                        <div
+                          className="action-menu"
+                          onMouseDown={(e) => e.stopPropagation()}
                         >
-                          ⋮
-                        </button>
-                        {isOpen && menuPos && (
-                          <div
-                            className="action-dropdown"
-                            role="menu"
-                            style={{ top: menuPos.top, right: menuPos.right }}
+                          <button
+                            type="button"
+                            className={`action-trigger ${isOpen ? "open" : ""}`}
+                            aria-label="Row actions"
+                            aria-haspopup="menu"
+                            aria-expanded={isOpen}
+                            onClick={(e) => toggleMenu(row.id, e.currentTarget)}
                           >
-                            {onEdit && (
+                            <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                              <circle cx="8" cy="3" r="1.35" />
+                              <circle cx="8" cy="8" r="1.35" />
+                              <circle cx="8" cy="13" r="1.35" />
+                            </svg>
+                          </button>
+                          {isOpen && menuPos && (
+                            <div
+                              className="action-dropdown"
+                              role="menu"
+                              style={{ top: menuPos.top, left: menuPos.left }}
+                            >
+                              {onEdit && (
+                                <button
+                                  type="button"
+                                  role="menuitem"
+                                  className="action-dropdown-item edit"
+                                  onClick={() => {
+                                    closeMenu();
+                                    onEdit(row);
+                                  }}
+                                >
+                                  <svg className="action-icon edit" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                    <path d="M12 20h9" />
+                                    <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z" />
+                                  </svg>
+                                  <span>Edit</span>
+                                </button>
+                              )}
+
                               <button
                                 type="button"
                                 role="menuitem"
-                                className="action-dropdown-item"
+                                className="action-dropdown-item details"
                                 onClick={() => {
-                                  setOpenRowId(null);
-                                  setMenuPos(null);
-                                  onEdit(row);
+                                  closeMenu();
+                                  if (onDetails) {
+                                    onDetails(row);
+                                  } else {
+                                    setDetailsRow(row);
+                                  }
                                 }}
                               >
-                                Edit
+                                <svg className="action-icon details" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                  <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
+                                  <circle cx="12" cy="12" r="3" />
+                                </svg>
+                                <span>Details</span>
                               </button>
-                            )}
-                            {onToggleStatus && typeof row.isActive === "boolean" && (
-                              <button
-                                type="button"
-                                role="menuitem"
-                                className="action-dropdown-item"
-                                onClick={() => {
-                                  setOpenRowId(null);
-                                  setMenuPos(null);
-                                  onToggleStatus(row);
-                                }}
-                              >
-                                {row.isActive ? "Deactivate" : "Activate"}
-                              </button>
-                            )}
-                            {onDelete && (
-                              <button
-                                type="button"
-                                role="menuitem"
-                                className="action-dropdown-item danger"
-                                onClick={() => {
-                                  setOpenRowId(null);
-                                  setMenuPos(null);
-                                  onDelete(row);
-                                }}
-                              >
-                                Delete
-                              </button>
-                            )}
-                          </div>
-                        )}
-                      </div>
-                    </td>
-                  )}
-                </tr>
-              );
-            })
-          )}
-        </tbody>
-      </table>
-    </div>
+
+                              {onToggleStatus && typeof row.isActive === "boolean" && (
+                                <button
+                                  type="button"
+                                  role="menuitem"
+                                  className="action-dropdown-item toggle"
+                                  onClick={() => {
+                                    closeMenu();
+                                    onToggleStatus(row);
+                                  }}
+                                >
+                                  <svg className="action-icon toggle" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                    <path d="M18.36 6.64a9 9 0 1 1-12.73 0" />
+                                    <line x1="12" y1="2" x2="12" y2="12" />
+                                  </svg>
+                                  <span>{row.isActive ? "Deactivate" : "Activate"}</span>
+                                </button>
+                              )}
+
+                              {onDelete && (
+                                <>
+                                  <div className="action-dropdown-divider" role="separator" />
+                                  <button
+                                    type="button"
+                                    role="menuitem"
+                                    className="action-dropdown-item danger"
+                                    onClick={() => {
+                                      closeMenu();
+                                      onDelete(row);
+                                    }}
+                                  >
+                                    <svg className="action-icon delete" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                      <polyline points="3 6 5 6 21 6" />
+                                      <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                                      <line x1="10" y1="11" x2="10" y2="17" />
+                                      <line x1="14" y1="11" x2="14" y2="17" />
+                                    </svg>
+                                    <span>Delete</span>
+                                  </button>
+                                </>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      </td>
+                    )}
+                    {columns.map((col) => (
+                      <td key={col.key}>{col.render(row)}</td>
+                    ))}
+                  </tr>
+                );
+              })
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      <Modal
+        open={Boolean(detailsRow)}
+        title="Record Details"
+        onClose={() => setDetailsRow(null)}
+      >
+        {detailsRow && (
+          <div className="details-list">
+            {columns.map((col) => (
+              <div key={col.key} className="details-row">
+                <span className="details-label">{col.header}</span>
+                <span className="details-value">{col.render(detailsRow)}</span>
+              </div>
+            ))}
+          </div>
+        )}
+      </Modal>
+    </>
   );
 }
