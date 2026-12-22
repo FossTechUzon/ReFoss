@@ -30,7 +30,7 @@ export const MASTER_SUB_NAV: MasterNavItem[] = [
 export interface NavItem {
   id: SuperAdminSectionId;
   label: string;
-  description: string;
+  description?: string;
   subItems?: string[];
 }
 

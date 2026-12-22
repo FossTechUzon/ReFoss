@@ -101,8 +101,8 @@ export function RolesMasterPage({ roles, departments, onChange }: RolesMasterPag
             ))}
           </select>
         </div>
-        <button type="button" className="btn btn-primary" onClick={openCreate}>
-          + Add Role
+        <button type="button" className="btn btn-create" onClick={openCreate}>
+          + Create
         </button>
       </div>
 
@@ -186,12 +186,12 @@ export function RolesMasterPage({ roles, departments, onChange }: RolesMasterPag
           <div className="modal-footer">
             <button
               type="button"
-              className="btn btn-secondary"
+              className="btn btn-cancel"
               onClick={() => setModalOpen(false)}
             >
               Cancel
             </button>
-            <button type="submit" className="btn btn-primary">
+            <button type="submit" className="btn btn-save">
               {editing ? "Save Changes" : "Create Role"}
             </button>
           </div>

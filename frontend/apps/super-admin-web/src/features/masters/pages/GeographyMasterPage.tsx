@@ -208,8 +208,8 @@ export function GeographyMasterPage({
             onChange={(e) => setSearch(e.target.value)}
           />
         </div>
-        <button type="button" className="btn btn-primary" onClick={openCreate}>
-          + Add {addLabel}
+        <button type="button" className="btn btn-create" onClick={openCreate}>
+          + Create
         </button>
       </div>
 
@@ -481,12 +481,12 @@ export function GeographyMasterPage({
           <div className="modal-footer">
             <button
               type="button"
-              className="btn btn-secondary"
+              className="btn btn-cancel"
               onClick={() => setModalOpen(false)}
             >
               Cancel
             </button>
-            <button type="submit" className="btn btn-primary">
+            <button type="submit" className="btn btn-save">
               {editingId ? "Save Changes" : `Create ${addLabel}`}
             </button>
           </div>

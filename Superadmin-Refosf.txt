@@ -37,8 +37,8 @@ Tax mapping with country wise
 4. Product-Name ,Slug , Image , DESCRIPTION ,Price ,discount(%),final price
 
 5.Client List
-- company name  
-- GST 
+- company name
+- GST
 - contact person Name (Multiple selection)
 - Email(Multiple selection)
 - Mobile Number(Multiple selection)
@@ -78,6 +78,12 @@ Branch List
 - Status
 - Actions
 
+<<<<<<< HEAD
+=======
+
+
+
+>>>>>>> 4611831077acf7b2bc4ca4810a0bf5bfd528308a
 6. Settings
 - Audits logs
--company profile 
+-company profile
