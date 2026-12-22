@@ -31,6 +31,7 @@ export function ClientsPage({ onAddBranch }: ClientsPageProps = {}) {
   const [statusFilter, setStatusFilter] = useState<"all" | ClientAccountStatus>("all");
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<ClientRecord | null>(null);
+  const [showPassword, setShowPassword] = useState(false);
 
   const countries = INITIAL_MASTERS_STATE.countries;
   const states = INITIAL_MASTERS_STATE.states;
@@ -563,14 +564,39 @@ export function ClientsPage({ onAddBranch }: ClientsPageProps = {}) {
             </div>
             <div className="form-field">
               <label htmlFor="cl-pass">Password</label>
-              <input
-                id="cl-pass"
-                type="password"
-                className="input"
-                required={!editing}
-                value={draft.password}
-                onChange={(e) => setDraft((p) => ({ ...p, password: e.target.value }))}
-              />
+              <div style={{ position: "relative" }}>
+                <input
+                  id="cl-pass"
+                  type={showPassword ? "text" : "password"}
+                  className="input"
+                  required={!editing}
+                  value={draft.password}
+                  onChange={(e) => setDraft((p) => ({ ...p, password: e.target.value }))}
+                  style={{ paddingRight: "40px" }}
+                />
+                <button
+                  type="button"
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  style={{
+                    position: "absolute",
+                    right: "8px",
+                    top: "50%",
+                    transform: "translateY(-50%)",
+                    border: 0,
+                    background: "transparent",
+                    color: "#64748b",
+                    cursor: "pointer",
+                    display: "inline-flex",
+                    padding: "4px",
+                  }}
+                >
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
+                    <circle cx="12" cy="12" r="3" />
+                  </svg>
+                </button>
+              </div>
             </div>
             <div className="form-field" style={{ justifyContent: "flex-end" }}>
               <label className={`active-pill ${draft.status === "Active" ? "checked" : ""}`} style={{ height: "38px", alignItems: "center" }}>
@@ -600,7 +626,7 @@ export function ClientsPage({ onAddBranch }: ClientsPageProps = {}) {
               ✕ Cancel
             </button>
             <button type="submit" className="btn btn-save btn-md">
-              💾 Save
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" /><polyline points="17 21 17 13 7 13 7 21" /><polyline points="7 3 7 8 15 8" /></svg> Save
             </button>
           </div>
         </form>

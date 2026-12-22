@@ -28,7 +28,7 @@ export const MASTER_SUB_NAV: MasterNavItem[] = [
   { id: "tax-mapping", label: "Tax Mapping" },
 ];
 
-export type SettingsTabId = "audit-logs" | "company-profile";
+export type SettingsTabId = "users" | "audit-logs" | "company-profile";
 
 export interface SettingsNavItem {
   id: SettingsTabId;
@@ -36,6 +36,7 @@ export interface SettingsNavItem {
 }
 
 export const SETTINGS_SUB_NAV: SettingsNavItem[] = [
+  { id: "users", label: "Users" },
   { id: "audit-logs", label: "Audit Logs" },
   { id: "company-profile", label: "Company Profile" },
 ];

@@ -16,6 +16,8 @@ import { ClientsPage } from "../features/clients/ClientsPage";
 import { BranchesPage } from "../features/branches/BranchesPage";
 import { AuditLogsPage } from "../features/settings/AuditLogsPage";
 import { CompanyProfilePage } from "../features/settings/CompanyProfilePage";
+import { UsersPage } from "../features/settings/UsersPage";
+import { LoginPage } from "../features/auth/LoginPage";
 import type { MasterTabId } from "../features/masters/types";
 
 export function App() {
@@ -26,6 +28,7 @@ export function App() {
   const [mastersOpen, setMastersOpen] = useState(true);
   const [settingsOpen, setSettingsOpen] = useState(initialRoute.sectionId === "settings");
   const [openAddBranch, setOpenAddBranch] = useState(false);
+  const [showLogin, setShowLogin] = useState(window.location.pathname === "/login");
 
   const navigate = (
     sectionId: SuperAdminSectionId,
@@ -48,6 +51,12 @@ export function App() {
   };
 
   useEffect(() => {
+    if (showLogin) {
+      if (window.location.pathname !== "/login") {
+        window.history.replaceState({}, "", "/login");
+      }
+      return;
+    }
     const normalizedPath = getPagePath(
       activeId,
       activeId === "masters" ? activeMasterTab : undefined,
@@ -58,6 +67,11 @@ export function App() {
     }
 
     const handlePopState = () => {
+      if (window.location.pathname === "/login") {
+        setShowLogin(true);
+        return;
+      }
+      setShowLogin(false);
       const next = parsePagePath(window.location.pathname);
       setActiveId(next.sectionId);
       setActiveMasterTab(next.masterTabId);
@@ -68,7 +82,18 @@ export function App() {
 
     window.addEventListener("popstate", handlePopState);
     return () => window.removeEventListener("popstate", handlePopState);
-  }, [activeId, activeMasterTab, activeSettingsTab]);
+  }, [activeId, activeMasterTab, activeSettingsTab, showLogin]);
+
+  if (showLogin) {
+    return (
+      <LoginPage
+        onLogin={() => {
+          setShowLogin(false);
+          navigate("dashboard");
+        }}
+      />
+    );
+  }
 
   const activeItem = SUPER_ADMIN_NAV.find((item) => item.id === activeId)!;
   const activeMasterItem = MASTER_SUB_NAV.find((item) => item.id === activeMasterTab);
@@ -173,6 +198,25 @@ export function App() {
             );
           })}
         </nav>
+
+        <div style={{ marginTop: "auto", paddingTop: "12px", borderTop: "1px solid rgba(148, 163, 184, 0.2)" }}>
+          <button
+            type="button"
+            className="nav-item"
+            onClick={() => {
+              setShowLogin(true);
+              window.history.pushState({}, "", "/login");
+            }}
+            style={{ display: "flex", alignItems: "center", gap: "8px" }}
+          >
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+              <polyline points="16 17 21 12 16 7" />
+              <line x1="21" y1="12" x2="9" y2="12" />
+            </svg>
+            Sign Out
+          </button>
+        </div>
       </aside>
 
       <main className="content">
@@ -210,7 +254,13 @@ export function App() {
         ) : activeId === "plans" ? (
           <MastersPage activeTab="plans" />
         ) : activeId === "settings" ? (
-          activeSettingsTab === "audit-logs" ? <AuditLogsPage /> : <CompanyProfilePage />
+          activeSettingsTab === "users" ? (
+            <UsersPage />
+          ) : activeSettingsTab === "audit-logs" ? (
+            <AuditLogsPage />
+          ) : (
+            <CompanyProfilePage />
+          )
         ) : (
           <section className="card">
             <p style={{ margin: 0 }}>

@@ -15,7 +15,7 @@ export const INITIAL_CLIENTS: ClientRecord[] = [
     planId: "pl-2",
     billingCycle: "Quarterly",
     tenureMonths: 3,
-    startDate: "2026-10-01",
+    startDate: "2026-01-01",
     endDate: "2027-01-01",
     status: "Active",
     timezone: "Asia/Kolkata",
