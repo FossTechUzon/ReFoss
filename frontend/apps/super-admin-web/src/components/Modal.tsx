@@ -4,16 +4,17 @@ export interface ModalProps {
   open: boolean;
   title: string;
   onClose: () => void;
+  size?: "md" | "lg";
   children: ReactNode;
 }
 
-export function Modal({ open, title, onClose, children }: ModalProps) {
+export function Modal({ open, title, onClose, size = "md", children }: ModalProps) {
   if (!open) return null;
 
   return (
     <div className="modal-backdrop" role="presentation" onClick={onClose}>
       <div
-        className="modal"
+        className={`modal modal-${size}`}
         role="dialog"
         aria-modal="true"
         aria-labelledby="modal-title"

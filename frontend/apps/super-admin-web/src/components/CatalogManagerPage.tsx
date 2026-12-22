@@ -59,8 +59,8 @@ export function CatalogManagerPage({ entityLabel, initialItems, showImage = fals
   const [slugEdited, setSlugEdited] = useState(false);
   const [imageUrl, setImageUrl] = useState("");
   const [description, setDescription] = useState("");
-  const [price, setPrice] = useState("0");
-  const [discountPercent, setDiscountPercent] = useState("0");
+  const [price, setPrice] = useState("");
+  const [discountPercent, setDiscountPercent] = useState("");
 
   const finalPrice = calcFinalPrice(Number(price), Number(discountPercent));
 
@@ -82,8 +82,8 @@ export function CatalogManagerPage({ entityLabel, initialItems, showImage = fals
     setSlugEdited(false);
     setImageUrl("");
     setDescription("");
-    setPrice("0");
-    setDiscountPercent("0");
+    setPrice("");
+    setDiscountPercent("");
     setShowForm(false);
   };
 
@@ -258,6 +258,7 @@ export function CatalogManagerPage({ entityLabel, initialItems, showImage = fals
                   min="0"
                   step="0.01"
                   required
+                  placeholder="0"
                   value={price}
                   onChange={(e) => setPrice(e.target.value)}
                   style={{ height: "38px", padding: "0 10px", border: "1px solid #cbd5e1", borderRadius: "6px", fontWeight: 400 }}
@@ -271,6 +272,7 @@ export function CatalogManagerPage({ entityLabel, initialItems, showImage = fals
                   min="0"
                   max="100"
                   step="0.01"
+                  placeholder="0"
                   value={discountPercent}
                   onChange={(e) => setDiscountPercent(e.target.value)}
                   style={{ height: "38px", padding: "0 10px", border: "1px solid #cbd5e1", borderRadius: "6px", fontWeight: 400 }}

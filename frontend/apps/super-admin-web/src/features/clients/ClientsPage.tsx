@@ -22,7 +22,11 @@ function parseList(raw: string): string[] {
     .filter(Boolean);
 }
 
-export function ClientsPage() {
+export interface ClientsPageProps {
+  onAddBranch?: (client: ClientItem) => void;
+}
+
+export function ClientsPage({ onAddBranch }: ClientsPageProps) {
   const [clients, setClients] = useState<ClientRecord[]>(INITIAL_CLIENTS);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | ClientAccountStatus>("all");
@@ -248,6 +252,7 @@ export function ClientsPage() {
         columns={columns}
         rows={filtered}
         emptyMessage="No clients found."
+        onAddBranch={onAddBranch}
         onEdit={openEdit}
         onToggleStatus={(row) =>
           setClients((prev) =>
@@ -264,6 +269,7 @@ export function ClientsPage() {
       <Modal
         open={modalOpen}
         title={editing ? "Edit Client" : "Create Client"}
+        size="lg"
         onClose={() => setModalOpen(false)}
       >
         <form onSubmit={handleSave} className="form-grid">

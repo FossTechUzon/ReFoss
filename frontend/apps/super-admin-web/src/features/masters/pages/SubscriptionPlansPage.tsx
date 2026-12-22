@@ -2,10 +2,11 @@ import { useState, type FormEvent } from "react";
 import { DataTable, type Column } from "../../../components/DataTable";
 import { Modal } from "../../../components/Modal";
 import { StatusBadge } from "../../../components/StatusBadge";
-import type { BillingCycle, SubscriptionPlan } from "../types";
+import type { BillingCycle, SubscriptionPlan, Tenure } from "../types";
 
 export interface SubscriptionPlansPageProps {
   plans: SubscriptionPlan[];
+  billingCycles?: Tenure[];
   onChange: (next: SubscriptionPlan[]) => void;
 }
 
@@ -20,7 +21,10 @@ const EMPTY_PLAN: Omit<SubscriptionPlan, "id"> = {
   isActive: true,
 };
 
-export function SubscriptionPlansPage({ plans, onChange }: SubscriptionPlansPageProps) {
+export function SubscriptionPlansPage({ plans, billingCycles = [], onChange }: SubscriptionPlansPageProps) {
+  const cycleOptions = billingCycles.length > 0
+    ? billingCycles.filter((t) => t.isActive).map((t) => t.name)
+    : ["Monthly", "Quarterly", "Yearly"];
   const [search, setSearch] = useState("");
   const [cycleFilter, setCycleFilter] = useState<"all" | BillingCycle>("all");
   const [modalOpen, setModalOpen] = useState(false);
@@ -61,6 +65,8 @@ export function SubscriptionPlansPage({ plans, onChange }: SubscriptionPlansPage
   const columns: Column<SubscriptionPlan>[] = [
     { key: "name", header: "Plan Name", render: (r) => <strong>{r.name}</strong> },
     { key: "billingCycle", header: "Billing Cycle", render: (r) => r.billingCycle },
+    { key: "indiaPrice", header: "Price (₹)", render: (r) => <strong>₹{r.indiaPrice.toLocaleString("en-IN")}</strong> },
+    { key: "foreignPrice", header: "Foreign Price (5×)", render: (r) => `₹${r.foreignPrice.toLocaleString("en-IN")}` },
     { key: "description", header: "Description", render: (r) => r.description || "—" },
     { key: "maxBranches", header: "Max Branches", render: (r) => r.maxBranches },
     { key: "maxUsers", header: "Max Users", render: (r) => r.maxUsers },
@@ -85,9 +91,11 @@ export function SubscriptionPlansPage({ plans, onChange }: SubscriptionPlansPage
             onChange={(e) => setCycleFilter(e.target.value as "all" | BillingCycle)}
           >
             <option value="all">All Billing Cycles</option>
-            <option value="Monthly">Monthly</option>
-            <option value="Quarterly">Quarterly</option>
-            <option value="Yearly">Yearly</option>
+            {cycleOptions.map((cycle) => (
+              <option key={cycle} value={cycle}>
+                {cycle}
+              </option>
+            ))}
           </select>
         </div>
         <button type="button" className="btn btn-create" onClick={openCreate}>
@@ -133,9 +141,11 @@ export function SubscriptionPlansPage({ plans, onChange }: SubscriptionPlansPage
                   setDraft((p) => ({ ...p, billingCycle: e.target.value as BillingCycle }))
                 }
               >
-                <option value="Monthly">Monthly</option>
-                <option value="Quarterly">Quarterly</option>
-                <option value="Yearly">Yearly</option>
+                {cycleOptions.map((cycle) => (
+                  <option key={cycle} value={cycle}>
+                    {cycle}
+                  </option>
+                ))}
               </select>
             </div>
           </div>
@@ -149,6 +159,43 @@ export function SubscriptionPlansPage({ plans, onChange }: SubscriptionPlansPage
               value={draft.description}
               onChange={(e) => setDraft((p) => ({ ...p, description: e.target.value }))}
             />
+          </div>
+
+          <div className="form-row-2">
+            <div className="form-field">
+              <label htmlFor="plan-price">Plan Price (₹)</label>
+              <input
+                id="plan-price"
+                className="input"
+                type="number"
+                min={0}
+                step="0.01"
+                required
+                placeholder="0"
+                value={draft.indiaPrice === 0 ? "" : draft.indiaPrice}
+                onChange={(e) => {
+                  const indiaPrice = Math.max(0, Number(e.target.value) || 0);
+                  setDraft((p) => ({
+                    ...p,
+                    indiaPrice,
+                    foreignPrice: Number((indiaPrice * 5).toFixed(2)),
+                  }));
+                }}
+              />
+            </div>
+            <div className="form-field">
+              <label htmlFor="plan-foreign-price">Foreign Price (5× auto)</label>
+              <input
+                id="plan-foreign-price"
+                className="input"
+                type="number"
+                min={0}
+                step="0.01"
+                readOnly
+                placeholder="0"
+                value={draft.foreignPrice === 0 ? "" : draft.foreignPrice}
+              />
+            </div>
           </div>
 
           <div className="form-row-2">
