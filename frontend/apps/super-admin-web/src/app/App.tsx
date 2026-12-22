@@ -1,17 +1,53 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
+  getPagePath,
   MASTER_SUB_NAV,
+  parsePagePath,
   SUPER_ADMIN_NAV,
   type SuperAdminSectionId,
 } from "./navigation";
 import { DashboardPage } from "../features/dashboard/DashboardPage";
 import { MastersPage } from "../features/masters/MastersPage";
+import { ServicesPage } from "../features/services/ServicesPage";
+import { ProductsPage } from "../features/products/ProductsPage";
 import type { MasterTabId } from "../features/masters/types";
 
 export function App() {
-  const [activeId, setActiveId] = useState<SuperAdminSectionId>("dashboard");
-  const [activeMasterTab, setActiveMasterTab] = useState<MasterTabId>("resort-types");
+  const initialRoute = parsePagePath(window.location.pathname);
+  const [activeId, setActiveId] = useState<SuperAdminSectionId>(initialRoute.sectionId);
+  const [activeMasterTab, setActiveMasterTab] = useState<MasterTabId>(initialRoute.masterTabId);
   const [mastersOpen, setMastersOpen] = useState(true);
+
+  const navigate = (sectionId: SuperAdminSectionId, masterTabId?: MasterTabId) => {
+    const nextMaster = masterTabId ?? activeMasterTab;
+    setActiveId(sectionId);
+    if (masterTabId) {
+      setActiveMasterTab(masterTabId);
+    }
+    const nextPath = getPagePath(sectionId, sectionId === "masters" ? nextMaster : undefined);
+    if (window.location.pathname !== nextPath) {
+      window.history.pushState({}, "", nextPath);
+    }
+  };
+
+  useEffect(() => {
+    const normalizedPath = getPagePath(activeId, activeId === "masters" ? activeMasterTab : undefined);
+    if (window.location.pathname !== normalizedPath) {
+      window.history.replaceState({}, "", normalizedPath);
+    }
+
+    const handlePopState = () => {
+      const next = parsePagePath(window.location.pathname);
+      setActiveId(next.sectionId);
+      setActiveMasterTab(next.masterTabId);
+      if (next.sectionId === "masters") {
+        setMastersOpen(true);
+      }
+    };
+
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, [activeId, activeMasterTab]);
 
   const activeItem = SUPER_ADMIN_NAV.find((item) => item.id === activeId)!;
   const activeMasterItem = MASTER_SUB_NAV.find((item) => item.id === activeMasterTab);
@@ -38,8 +74,8 @@ export function App() {
                       if (activeId === "masters") {
                         setMastersOpen((open) => !open);
                       } else {
-                        setActiveId("masters");
                         setMastersOpen(true);
+                        navigate("masters", activeMasterTab);
                       }
                     }}
                   >
@@ -55,10 +91,7 @@ export function App() {
                           className={`nav-subitem ${
                             activeId === "masters" && activeMasterTab === sub.id ? "active" : ""
                           }`}
-                          onClick={() => {
-                            setActiveId("masters");
-                            setActiveMasterTab(sub.id);
-                          }}
+                          onClick={() => navigate("masters", sub.id)}
                         >
                           {sub.label}
                         </button>
@@ -74,7 +107,7 @@ export function App() {
                 key={item.id}
                 type="button"
                 className={`nav-item ${item.id === activeId ? "active" : ""}`}
-                onClick={() => setActiveId(item.id)}
+                onClick={() => navigate(item.id)}
               >
                 {item.label}
               </button>
@@ -97,6 +130,10 @@ export function App() {
           <DashboardPage />
         ) : activeId === "masters" ? (
           <MastersPage activeTab={activeMasterTab} />
+        ) : activeId === "services" ? (
+          <ServicesPage />
+        ) : activeId === "products" ? (
+          <ProductsPage />
         ) : (
           <section className="card">
             <p style={{ margin: 0 }}>
