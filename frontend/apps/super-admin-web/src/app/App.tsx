@@ -12,13 +12,10 @@ import { DashboardPage } from "../features/dashboard/DashboardPage";
 import { MastersPage } from "../features/masters/MastersPage";
 import { ServicesPage } from "../features/services/ServicesPage";
 import { ProductsPage } from "../features/products/ProductsPage";
-<<<<<<< HEAD
 import { ClientsPage } from "../features/clients/ClientsPage";
 import { BranchesPage } from "../features/branches/BranchesPage";
-=======
 import { AuditLogsPage } from "../features/settings/AuditLogsPage";
 import { CompanyProfilePage } from "../features/settings/CompanyProfilePage";
->>>>>>> bbb65c640e425fb01cfab2fc8b17c2e4d4ea8e03
 import type { MasterTabId } from "../features/masters/types";
 
 export function App() {
@@ -201,15 +198,12 @@ export function App() {
           <ServicesPage />
         ) : activeId === "products" ? (
           <ProductsPage />
-<<<<<<< HEAD
         ) : activeId === "clients" ? (
           <ClientsPage />
         ) : activeId === "branches" ? (
           <BranchesPage />
-=======
         ) : activeId === "settings" ? (
           activeSettingsTab === "audit-logs" ? <AuditLogsPage /> : <CompanyProfilePage />
->>>>>>> bbb65c640e425fb01cfab2fc8b17c2e4d4ea8e03
         ) : (
           <section className="card">
             <p style={{ margin: 0 }}>
