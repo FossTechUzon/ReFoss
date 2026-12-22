@@ -12,13 +12,10 @@ import { DashboardPage } from "../features/dashboard/DashboardPage";
 import { MastersPage } from "../features/masters/MastersPage";
 import { ServicesPage } from "../features/services/ServicesPage";
 import { ProductsPage } from "../features/products/ProductsPage";
-<<<<<<< HEAD
 import { ClientsPage } from "../features/clients/ClientsPage";
 import { BranchesPage } from "../features/branches/BranchesPage";
-=======
 import { AuditLogsPage } from "../features/settings/AuditLogsPage";
 import { CompanyProfilePage } from "../features/settings/CompanyProfilePage";
->>>>>>> bbb65c640e425fb01cfab2fc8b17c2e4d4ea8e03
 import type { MasterTabId } from "../features/masters/types";
 
 export function App() {
@@ -90,9 +87,8 @@ export function App() {
                 <div key={item.id} className="nav-group">
                   <button
                     type="button"
-                    className={`nav-item nav-item-parent ${
-                      activeId === "masters" ? "active" : ""
-                    }`}
+                    className={`nav-item nav-item-parent ${activeId === "masters" ? "active" : ""
+                      }`}
                     aria-expanded={mastersOpen}
                     onClick={() => {
                       if (activeId === "masters") {
@@ -112,9 +108,8 @@ export function App() {
                         <button
                           key={sub.id}
                           type="button"
-                          className={`nav-subitem ${
-                            activeId === "masters" && activeMasterTab === sub.id ? "active" : ""
-                          }`}
+                          className={`nav-subitem ${activeId === "masters" && activeMasterTab === sub.id ? "active" : ""
+                            }`}
                           onClick={() => navigate("masters", sub.id)}
                         >
                           {sub.label}
@@ -131,9 +126,8 @@ export function App() {
                 <div key={item.id} className="nav-group">
                   <button
                     type="button"
-                    className={`nav-item nav-item-parent ${
-                      activeId === "settings" ? "active" : ""
-                    }`}
+                    className={`nav-item nav-item-parent ${activeId === "settings" ? "active" : ""
+                      }`}
                     aria-expanded={settingsOpen}
                     onClick={() => {
                       if (activeId === "settings") {
@@ -153,9 +147,8 @@ export function App() {
                         <button
                           key={sub.id}
                           type="button"
-                          className={`nav-subitem ${
-                            activeId === "settings" && activeSettingsTab === sub.id ? "active" : ""
-                          }`}
+                          className={`nav-subitem ${activeId === "settings" && activeSettingsTab === sub.id ? "active" : ""
+                            }`}
                           onClick={() => navigate("settings", undefined, sub.id)}
                         >
                           {sub.label}
@@ -201,15 +194,13 @@ export function App() {
           <ServicesPage />
         ) : activeId === "products" ? (
           <ProductsPage />
-<<<<<<< HEAD
         ) : activeId === "clients" ? (
           <ClientsPage />
         ) : activeId === "branches" ? (
           <BranchesPage />
-=======
         ) : activeId === "settings" ? (
           activeSettingsTab === "audit-logs" ? <AuditLogsPage /> : <CompanyProfilePage />
->>>>>>> bbb65c640e425fb01cfab2fc8b17c2e4d4ea8e03
+
         ) : (
           <section className="card">
             <p style={{ margin: 0 }}>
