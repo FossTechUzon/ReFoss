@@ -201,9 +201,26 @@ export function ClientsPage({ onAddBranch }: ClientsPageProps = {}) {
       ),
     },
     {
+      key: "pricing",
+      header: "Pricing",
+      render: (r) => {
+        const plan = planById.get(r.planId);
+        if (!plan) return "—";
+        const isIndia = r.countryId === "c-in";
+        const price = isIndia ? plan.indiaPrice : plan.foreignPrice;
+        return <strong>₹{price.toLocaleString("en-IN")}</strong>;
+      },
+    },
+    {
       key: "validity",
       header: "Validity",
-      render: (r) => `${r.startDate} → ${r.endDate}`,
+      render: (r) => (
+        <div style={{ textAlign: "center" }}>
+          <div>{r.startDate}</div>
+          <div className="form-hint">to</div>
+          <div className="form-hint">{r.endDate}</div>
+        </div>
+      ),
     },
     { key: "taxNumber", header: "Tax / GST / VAT", render: (r) => r.taxNumber || "—" },
     {

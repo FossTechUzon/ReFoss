@@ -24,6 +24,7 @@ export function BranchesPage({ autoOpenCreate = false, onAutoOpenHandled }: Bran
   const cities = INITIAL_MASTERS_STATE.cities;
   const resortTypes = INITIAL_MASTERS_STATE.resortTypes;
   const clients = INITIAL_CLIENTS;
+  const clientByName = new Map(clients.map((c) => [c.companyName, c]));
 
   const createEmptyDraft = (): Omit<BranchRecord, "id"> => ({
     clientName: clients[0]?.companyName ?? "",
@@ -127,14 +128,10 @@ export function BranchesPage({ autoOpenCreate = false, onAutoOpenHandled }: Bran
       render: (r) => {
         const plan = planByName.get(r.planName);
         if (!plan) return "—";
-        return (
-          <div>
-            <strong>₹{plan.indiaPrice.toLocaleString("en-IN")}</strong>
-            <div className="form-hint">
-              Foreign (5×): ₹{plan.foreignPrice.toLocaleString("en-IN")}
-            </div>
-          </div>
-        );
+        const client = clientByName.get(r.clientName);
+        const isIndia = client?.countryId === "c-in";
+        const price = isIndia ? plan.indiaPrice : plan.foreignPrice;
+        return <strong>₹{price.toLocaleString("en-IN")}</strong>;
       },
     },
     {
