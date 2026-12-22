@@ -208,104 +208,104 @@ export function CatalogManagerPage({ entityLabel, initialItems, showImage = fals
               </button>
             </div>
             <form onSubmit={handleSubmit} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "12px" }}>
-            <label style={{ display: "flex", flexDirection: "column", gap: "4px", fontSize: "0.84rem", fontWeight: 600 }}>
-              Name *
-              <input
-                type="text"
-                required
-                value={name}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  setName(val);
-                  if (!slugEdited) setSlug(toSlug(val));
-                }}
-                placeholder={`Enter ${entityLabel.toLowerCase()} name`}
-                style={{ height: "38px", padding: "0 10px", border: "1px solid #cbd5e1", borderRadius: "6px", fontWeight: 400 }}
-              />
-            </label>
-
-            <label style={{ display: "flex", flexDirection: "column", gap: "4px", fontSize: "0.84rem", fontWeight: 600 }}>
-              Slug
-              <input
-                type="text"
-                value={slug}
-                onChange={(e) => {
-                  setSlugEdited(true);
-                  setSlug(toSlug(e.target.value));
-                }}
-                placeholder="auto-generated-slug"
-                style={{ height: "38px", padding: "0 10px", border: "1px solid #cbd5e1", borderRadius: "6px", fontWeight: 400 }}
-              />
-            </label>
-
-            {showImage && (
               <label style={{ display: "flex", flexDirection: "column", gap: "4px", fontSize: "0.84rem", fontWeight: 600 }}>
-                Image URL
+                Name *
                 <input
-                  type="url"
-                  value={imageUrl}
-                  onChange={(e) => setImageUrl(e.target.value)}
-                  placeholder="https://..."
+                  type="text"
+                  required
+                  value={name}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setName(val);
+                    if (!slugEdited) setSlug(toSlug(val));
+                  }}
+                  placeholder={`Enter ${entityLabel.toLowerCase()} name`}
                   style={{ height: "38px", padding: "0 10px", border: "1px solid #cbd5e1", borderRadius: "6px", fontWeight: 400 }}
                 />
               </label>
-            )}
 
-            <label style={{ display: "flex", flexDirection: "column", gap: "4px", fontSize: "0.84rem", fontWeight: 600 }}>
-              Price (₹) *
-              <input
-                type="number"
-                min="0"
-                step="0.01"
-                required
-                value={price}
-                onChange={(e) => setPrice(e.target.value)}
-                style={{ height: "38px", padding: "0 10px", border: "1px solid #cbd5e1", borderRadius: "6px", fontWeight: 400 }}
-              />
-            </label>
+              <label style={{ display: "flex", flexDirection: "column", gap: "4px", fontSize: "0.84rem", fontWeight: 600 }}>
+                Slug
+                <input
+                  type="text"
+                  value={slug}
+                  onChange={(e) => {
+                    setSlugEdited(true);
+                    setSlug(toSlug(e.target.value));
+                  }}
+                  placeholder="auto-generated-slug"
+                  style={{ height: "38px", padding: "0 10px", border: "1px solid #cbd5e1", borderRadius: "6px", fontWeight: 400 }}
+                />
+              </label>
 
-            <label style={{ display: "flex", flexDirection: "column", gap: "4px", fontSize: "0.84rem", fontWeight: 600 }}>
-              Discount (%)
-              <input
-                type="number"
-                min="0"
-                max="100"
-                step="0.01"
-                value={discountPercent}
-                onChange={(e) => setDiscountPercent(e.target.value)}
-                style={{ height: "38px", padding: "0 10px", border: "1px solid #cbd5e1", borderRadius: "6px", fontWeight: 400 }}
-              />
-            </label>
+              {showImage && (
+                <label style={{ display: "flex", flexDirection: "column", gap: "4px", fontSize: "0.84rem", fontWeight: 600 }}>
+                  Image URL
+                  <input
+                    type="url"
+                    value={imageUrl}
+                    onChange={(e) => setImageUrl(e.target.value)}
+                    placeholder="https://..."
+                    style={{ height: "38px", padding: "0 10px", border: "1px solid #cbd5e1", borderRadius: "6px", fontWeight: 400 }}
+                  />
+                </label>
+              )}
 
-            <label style={{ display: "flex", flexDirection: "column", gap: "4px", fontSize: "0.84rem", fontWeight: 600 }}>
-              Final Price (₹)
-              <input
-                type="text"
-                readOnly
-                value={finalPrice.toFixed(2)}
-                style={{ height: "38px", padding: "0 10px", border: "1px solid #bbf7d0", background: "#f0fdf4", color: "#15803d", borderRadius: "6px", fontWeight: 700 }}
-              />
-            </label>
+              <label style={{ display: "flex", flexDirection: "column", gap: "4px", fontSize: "0.84rem", fontWeight: 600 }}>
+                Price (₹) *
+                <input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  required
+                  value={price}
+                  onChange={(e) => setPrice(e.target.value)}
+                  style={{ height: "38px", padding: "0 10px", border: "1px solid #cbd5e1", borderRadius: "6px", fontWeight: 400 }}
+                />
+              </label>
 
-            <label style={{ display: "flex", flexDirection: "column", gap: "4px", fontSize: "0.84rem", fontWeight: 600, gridColumn: "1 / -1" }}>
-              Description
-              <textarea
-                rows={2}
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                placeholder={`Short description for this ${entityLabel.toLowerCase()}...`}
-                style={{ padding: "8px 10px", border: "1px solid #cbd5e1", borderRadius: "6px", fontWeight: 400, fontFamily: "inherit" }}
-              />
-            </label>
+              <label style={{ display: "flex", flexDirection: "column", gap: "4px", fontSize: "0.84rem", fontWeight: 600 }}>
+                Discount (%)
+                <input
+                  type="number"
+                  min="0"
+                  max="100"
+                  step="0.01"
+                  value={discountPercent}
+                  onChange={(e) => setDiscountPercent(e.target.value)}
+                  style={{ height: "38px", padding: "0 10px", border: "1px solid #cbd5e1", borderRadius: "6px", fontWeight: 400 }}
+                />
+              </label>
 
-            <div style={{ gridColumn: "1 / -1", display: "flex", gap: "8px", justifyContent: "flex-end" }}>
-              <button type="button" className="btn btn-cancel btn-md" onClick={resetForm}>
-                ✕ Cancel
-              </button>
-              <button type="submit" className="btn btn-save btn-md">
-                💾 {editingId ? "Update" : "Save"} {entityLabel}
-              </button>
-            </div>
+              <label style={{ display: "flex", flexDirection: "column", gap: "4px", fontSize: "0.84rem", fontWeight: 600 }}>
+                Final Price (₹)
+                <input
+                  type="text"
+                  readOnly
+                  value={finalPrice.toFixed(2)}
+                  style={{ height: "38px", padding: "0 10px", border: "1px solid #bbf7d0", background: "#f0fdf4", color: "#15803d", borderRadius: "6px", fontWeight: 700 }}
+                />
+              </label>
+
+              <label style={{ display: "flex", flexDirection: "column", gap: "4px", fontSize: "0.84rem", fontWeight: 600, gridColumn: "1 / -1" }}>
+                Description
+                <textarea
+                  rows={2}
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  placeholder={`Short description for this ${entityLabel.toLowerCase()}...`}
+                  style={{ padding: "8px 10px", border: "1px solid #cbd5e1", borderRadius: "6px", fontWeight: 400, fontFamily: "inherit" }}
+                />
+              </label>
+
+              <div style={{ gridColumn: "1 / -1", display: "flex", gap: "8px", justifyContent: "flex-end" }}>
+                <button type="button" className="btn btn-cancel btn-md" onClick={resetForm}>
+                  ✕ Cancel
+                </button>
+                <button type="submit" className="btn btn-save btn-md">
+                  💾 {editingId ? "Update" : "Save"}
+                </button>
+              </div>
             </form>
           </section>
         </div>
@@ -535,7 +535,7 @@ export function CatalogManagerPage({ entityLabel, initialItems, showImage = fals
                   openEdit(target);
                 }}
               >
-                ✎ Edit {entityLabel}
+                ✎ Edit
               </button>
             </div>
           </section>

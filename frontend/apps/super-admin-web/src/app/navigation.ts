@@ -27,6 +27,18 @@ export const MASTER_SUB_NAV: MasterNavItem[] = [
   { id: "tax-mapping", label: "Tax Mapping" },
 ];
 
+export type SettingsTabId = "audit-logs" | "company-profile";
+
+export interface SettingsNavItem {
+  id: SettingsTabId;
+  label: string;
+}
+
+export const SETTINGS_SUB_NAV: SettingsNavItem[] = [
+  { id: "audit-logs", label: "Audit Logs" },
+  { id: "company-profile", label: "Company Profile" },
+];
+
 export interface NavItem {
   id: SuperAdminSectionId;
   label: string;
@@ -42,10 +54,18 @@ export function slugifyLabel(label: string): string {
     .replace(/^-+|-+$/g, "");
 }
 
-export function getPagePath(sectionId: SuperAdminSectionId, masterTabId?: MasterTabId): string {
+export function getPagePath(
+  sectionId: SuperAdminSectionId,
+  masterTabId?: MasterTabId,
+  settingsTabId?: SettingsTabId
+): string {
   if (sectionId === "masters") {
     const sub = MASTER_SUB_NAV.find((item) => item.id === (masterTabId ?? "resort-types")) ?? MASTER_SUB_NAV[0];
     return `/masters/${slugifyLabel(sub.label)}`;
+  }
+  if (sectionId === "settings") {
+    const sub = SETTINGS_SUB_NAV.find((item) => item.id === (settingsTabId ?? "audit-logs")) ?? SETTINGS_SUB_NAV[0];
+    return `/settings/${slugifyLabel(sub.label)}`;
   }
   const navItem = SUPER_ADMIN_NAV.find((item) => item.id === sectionId);
   return `/${slugifyLabel(navItem?.label ?? sectionId)}`;
@@ -54,10 +74,11 @@ export function getPagePath(sectionId: SuperAdminSectionId, masterTabId?: Master
 export function parsePagePath(pathname: string): {
   sectionId: SuperAdminSectionId;
   masterTabId: MasterTabId;
+  settingsTabId: SettingsTabId;
 } {
   const clean = pathname.replace(/\/+$/, "").toLowerCase();
   if (!clean || clean === "/") {
-    return { sectionId: "dashboard", masterTabId: "resort-types" };
+    return { sectionId: "dashboard", masterTabId: "resort-types", settingsTabId: "audit-logs" };
   }
 
   if (clean === "/masters" || clean.startsWith("/masters/")) {
@@ -66,6 +87,17 @@ export function parsePagePath(pathname: string): {
     return {
       sectionId: "masters",
       masterTabId: matchedSub?.id ?? "resort-types",
+      settingsTabId: "audit-logs",
+    };
+  }
+
+  if (clean === "/settings" || clean.startsWith("/settings/")) {
+    const subSlug = clean.replace(/^\/settings\/?/, "");
+    const matchedSub = SETTINGS_SUB_NAV.find((item) => slugifyLabel(item.label) === subSlug);
+    return {
+      sectionId: "settings",
+      masterTabId: "resort-types",
+      settingsTabId: matchedSub?.id ?? "audit-logs",
     };
   }
 
@@ -74,6 +106,7 @@ export function parsePagePath(pathname: string): {
   return {
     sectionId: matchedSection?.id ?? "dashboard",
     masterTabId: "resort-types",
+    settingsTabId: "audit-logs",
   };
 }
 
