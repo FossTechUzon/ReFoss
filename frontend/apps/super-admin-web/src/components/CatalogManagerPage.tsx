@@ -156,7 +156,7 @@ export function CatalogManagerPage({ entityLabel, initialItems, showImage = fals
             }}
           />
           <button type="button" className="btn btn-search btn-md">
-            🔍 Search
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" /></svg> Search
           </button>
         </div>
         <button type="button" className="btn btn-create btn-md" onClick={openCreate}>
@@ -305,7 +305,7 @@ export function CatalogManagerPage({ entityLabel, initialItems, showImage = fals
                   ✕ Cancel
                 </button>
                 <button type="submit" className="btn btn-save btn-md">
-                  💾 {editingId ? "Update" : "Save"}
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" /><polyline points="17 21 17 13 7 13 7 21" /><polyline points="7 3 7 8 15 8" /></svg> {editingId ? "Update" : "Save"}
                 </button>
               </div>
             </form>
