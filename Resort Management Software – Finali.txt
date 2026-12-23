@@ -1,12 +1,14 @@
-Resort Management Software – Finalized System Specification v1.0
+Resort Management Software – Finalized System Specification v1.0 
+
 Aapke latest decisions ko existing requirements ke saath merge karke system specification update kar diya hai.
 
 Ab humare software ka main concept hoga:
 
 Multi-Tenant Resort Management SaaS Platform with Online Booking, Subscription Management, Digital Tickets, RFID Access, Wallet and POS.
-
 Is specification ko future database design, API development aur UI development ka base banaya ja sakta hai.
+
 1. Finalized business rules
+
 Business structure
 Finalized
 
@@ -140,6 +142,7 @@ Reports	Booking, revenue, RFID, food, wallet
 Notifications	Customer and employee notifications
 Audit Logs	Operational activities
 Settings	Taxes, policies, configurations
+
 5. Final customer journey
 A. Customer booking
 davidtomaseti.com

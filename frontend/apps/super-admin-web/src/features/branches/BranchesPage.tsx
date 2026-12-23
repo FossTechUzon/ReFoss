@@ -37,8 +37,11 @@ export function BranchesPage({ autoOpenCreate = false, onAutoOpenHandled }: Bran
     email: "",
     postalCode: "",
     city: cities[0]?.name ?? "",
+    state: "",
+    country: "",
     address: "",
     planName: plans[0]?.name ?? "",
+    pricing: getDefaultPricing(clients[0]?.companyName ?? "", plans[0]?.name ?? ""),
     status: "Active",
     isActive: true,
   });
@@ -79,7 +82,10 @@ export function BranchesPage({ autoOpenCreate = false, onAutoOpenHandled }: Bran
   function openEdit(branch: BranchRecord) {
     setEditing(branch);
     const { id: _id, ...rest } = branch;
-    setDraft(rest);
+    setDraft({
+      ...rest,
+      pricing: rest.pricing ?? getDefaultPricing(rest.clientName, rest.planName),
+    });
     setModalOpen(true);
   }
 
@@ -99,6 +105,20 @@ export function BranchesPage({ autoOpenCreate = false, onAutoOpenHandled }: Bran
     }
     setModalOpen(false);
   }
+
+  const getDefaultPricing = (clientName: string, planName: string): number | undefined => {
+    const plan = planByName.get(planName);
+    if (!plan) return undefined;
+    const client = clientByName.get(clientName);
+    const isIndia = client?.countryId === "c-in";
+    return isIndia ? plan.indiaPrice : plan.foreignPrice;
+  };
+
+  const formatPricing = (clientName: string, planName: string, customPricing?: number): string => {
+    const price = customPricing ?? getDefaultPricing(clientName, planName);
+    if (price === undefined) return "—";
+    return `₹${price.toLocaleString("en-IN")}`;
+  };
 
   const columns: Column<BranchRecord>[] = [
     { key: "resortName", header: "Branch Name", render: (r) => <strong>{r.resortName}</strong> },
@@ -126,12 +146,8 @@ export function BranchesPage({ autoOpenCreate = false, onAutoOpenHandled }: Bran
       key: "pricing",
       header: "Pricing",
       render: (r) => {
-        const plan = planByName.get(r.planName);
-        if (!plan) return "—";
-        const client = clientByName.get(r.clientName);
-        const isIndia = client?.countryId === "c-in";
-        const price = isIndia ? plan.indiaPrice : plan.foreignPrice;
-        return <strong>₹{price.toLocaleString("en-IN")}</strong>;
+        const formatted = formatPricing(r.clientName, r.planName, r.pricing);
+        return formatted === "—" ? "—" : <strong>{formatted}</strong>;
       },
     },
     {
@@ -192,31 +208,38 @@ export function BranchesPage({ autoOpenCreate = false, onAutoOpenHandled }: Bran
         onClose={() => setModalOpen(false)}
       >
         <form onSubmit={handleSave} className="form-grid">
-          <div className="form-top-active">
-            <label className={`active-pill ${draft.isActive ? "checked" : ""}`}>
-              <input
-                type="checkbox"
-                checked={draft.isActive}
-                onChange={(e) => {
-                  const active = e.target.checked;
-                  setDraft((p) => ({
-                    ...p,
-                    isActive: active,
-                    status: active ? "Active" : "Inactive",
-                  }));
-                }}
-              />
-              <span>Active</span>
-            </label>
-          </div>
-
-          <div className="form-section">
+          <div
+            className="form-section"
+            style={{ gridTemplateColumns: "auto 1.5fr 1fr 1fr" }}
+          >
             <div className="form-section-title">Branch Details</div>
+            <div className="form-field" style={{ alignItems: "flex-start" }}>
+              <label>Status</label>
+              <label
+                className={`active-pill ${draft.isActive ? "checked" : ""}`}
+                style={{ marginLeft: 0, alignSelf: "flex-start" }}
+              >
+                <input
+                  type="checkbox"
+                  checked={draft.isActive}
+                  onChange={(e) => {
+                    const active = e.target.checked;
+                    setDraft((p) => ({
+                      ...p,
+                      isActive: active,
+                      status: active ? "Active" : "Inactive",
+                    }));
+                  }}
+                />
+                <span>Active</span>
+              </label>
+            </div>
             <div className="form-field">
               <label htmlFor="br-client">Client Name</label>
               <select
                 id="br-client"
                 className="select"
+                style={{ minWidth: "240px" }}
                 required
                 value={draft.clientName}
                 onChange={(e) => setDraft((p) => ({ ...p, clientName: e.target.value }))}
@@ -254,20 +277,53 @@ export function BranchesPage({ autoOpenCreate = false, onAutoOpenHandled }: Bran
                 ))}
               </select>
             </div>
-            <div className="form-field">
-              <label htmlFor="br-plan">Plan</label>
-              <select
-                id="br-plan"
-                className="select"
-                value={draft.planName}
-                onChange={(e) => setDraft((p) => ({ ...p, planName: e.target.value }))}
-              >
-                {plans.map((pl) => (
-                  <option key={pl.id} value={pl.name}>
-                    {pl.name}
-                  </option>
-                ))}
-              </select>
+            <div
+              style={{
+                gridColumn: "1 / -1",
+                display: "grid",
+                gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
+                gap: "inherit",
+              }}
+            >
+              <div className="form-field">
+                <label htmlFor="br-plan">Plan</label>
+                <select
+                  id="br-plan"
+                  className="select"
+                  value={draft.planName}
+                  onChange={(e) => {
+                    const nextPlan = e.target.value;
+                    setDraft((p) => ({
+                      ...p,
+                      planName: nextPlan,
+                      pricing: getDefaultPricing(p.clientName, nextPlan),
+                    }));
+                  }}
+                >
+                  {plans.map((pl) => (
+                    <option key={pl.id} value={pl.name}>
+                      {pl.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="form-field">
+                <label htmlFor="br-pricing">Pricing (₹)</label>
+                <input
+                  id="br-pricing"
+                  type="number"
+                  min={0}
+                  className="input"
+                  value={draft.pricing ?? ""}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setDraft((p) => ({
+                      ...p,
+                      pricing: val === "" ? undefined : Number(val),
+                    }));
+                  }}
+                />
+              </div>
             </div>
           </div>
 
@@ -317,14 +373,15 @@ export function BranchesPage({ autoOpenCreate = false, onAutoOpenHandled }: Bran
 
           <div className="form-section">
             <div className="form-section-title">Location</div>
-            <div className="form-field">
-              <label htmlFor="br-city">City</label>
-              <input
-                id="br-city"
-                className="input"
+            <div className="form-field" style={{ gridColumn: "1 / -1" }}>
+              <label htmlFor="br-address">Address</label>
+              <textarea
+                id="br-address"
+                className="textarea"
+                rows={2}
                 required
-                value={draft.city}
-                onChange={(e) => setDraft((p) => ({ ...p, city: e.target.value }))}
+                value={draft.address}
+                onChange={(e) => setDraft((p) => ({ ...p, address: e.target.value }))}
               />
             </div>
             <div className="form-field">
@@ -337,15 +394,32 @@ export function BranchesPage({ autoOpenCreate = false, onAutoOpenHandled }: Bran
                 onChange={(e) => setDraft((p) => ({ ...p, postalCode: e.target.value }))}
               />
             </div>
-            <div className="form-field" style={{ gridColumn: "1 / -1" }}>
-              <label htmlFor="br-address">Address</label>
-              <textarea
-                id="br-address"
-                className="textarea"
-                rows={2}
+            <div className="form-field">
+              <label htmlFor="br-city">City</label>
+              <input
+                id="br-city"
+                className="input"
                 required
-                value={draft.address}
-                onChange={(e) => setDraft((p) => ({ ...p, address: e.target.value }))}
+                value={draft.city}
+                onChange={(e) => setDraft((p) => ({ ...p, city: e.target.value }))}
+              />
+            </div>
+            <div className="form-field">
+              <label htmlFor="br-state">State</label>
+              <input
+                id="br-state"
+                className="input"
+                value={draft.state ?? ""}
+                onChange={(e) => setDraft((p) => ({ ...p, state: e.target.value }))}
+              />
+            </div>
+            <div className="form-field">
+              <label htmlFor="br-country">Country</label>
+              <input
+                id="br-country"
+                className="input"
+                value={draft.country ?? ""}
+                onChange={(e) => setDraft((p) => ({ ...p, country: e.target.value }))}
               />
             </div>
           </div>
