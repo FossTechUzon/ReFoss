@@ -190,7 +190,18 @@ export function UsersPage() {
               gap: "8px",
             }}
           >
-            <span>{isRevealed ? pwd : "••••••••"}</span>
+            <span
+              title={isRevealed ? pwd : undefined}
+              style={{
+                flex: 1,
+                minWidth: 0,
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+                whiteSpace: "nowrap",
+              }}
+            >
+              {isRevealed ? pwd : "••••••••"}
+            </span>
             <button
               type="button"
               aria-label={isRevealed ? "Hide password" : "Show password"}
@@ -250,14 +261,20 @@ export function UsersPage() {
         </div>
       )}
 
-      <DataTable
-        columns={columns}
-        rows={filtered}
-        emptyMessage={loading ? "Loading users..." : "No users found."}
-        onEdit={openEdit}
-        onToggleStatus={handleToggleStatus}
-        onDelete={handleDelete}
-      />
+      <div className="users-equal-table">
+        <style>{`
+          .users-equal-table table { table-layout: fixed; width: 100%; }
+          .users-equal-table th:first-child, .users-equal-table td:first-child { width: 72px; }
+        `}</style>
+        <DataTable
+          columns={columns}
+          rows={filtered}
+          emptyMessage={loading ? "Loading users..." : "No users found."}
+          onEdit={openEdit}
+          onToggleStatus={handleToggleStatus}
+          onDelete={handleDelete}
+        />
+      </div>
 
       <Modal
         open={modalOpen}
