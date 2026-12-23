@@ -26,6 +26,20 @@ export function BranchesPage({ autoOpenCreate = false, onAutoOpenHandled }: Bran
   const clients = INITIAL_CLIENTS;
   const clientByName = new Map(clients.map((c) => [c.companyName, c]));
 
+  const getDefaultPricing = (clientName: string, planName: string): number | undefined => {
+    const plan = planByName.get(planName);
+    if (!plan) return undefined;
+    const client = clientByName.get(clientName);
+    const isIndia = client?.countryId === "c-in";
+    return isIndia ? plan.indiaPrice : plan.foreignPrice;
+  };
+
+  const formatPricing = (clientName: string, planName: string, customPricing?: number): string => {
+    const price = customPricing ?? getDefaultPricing(clientName, planName);
+    if (price === undefined) return "—";
+    return `₹${price.toLocaleString("en-IN")}`;
+  };
+
   const createEmptyDraft = (): Omit<BranchRecord, "id"> => ({
     clientName: clients[0]?.companyName ?? "",
     branchName: "",
@@ -105,20 +119,6 @@ export function BranchesPage({ autoOpenCreate = false, onAutoOpenHandled }: Bran
     }
     setModalOpen(false);
   }
-
-  const getDefaultPricing = (clientName: string, planName: string): number | undefined => {
-    const plan = planByName.get(planName);
-    if (!plan) return undefined;
-    const client = clientByName.get(clientName);
-    const isIndia = client?.countryId === "c-in";
-    return isIndia ? plan.indiaPrice : plan.foreignPrice;
-  };
-
-  const formatPricing = (clientName: string, planName: string, customPricing?: number): string => {
-    const price = customPricing ?? getDefaultPricing(clientName, planName);
-    if (price === undefined) return "—";
-    return `₹${price.toLocaleString("en-IN")}`;
-  };
 
   const columns: Column<BranchRecord>[] = [
     { key: "resortName", header: "Branch Name", render: (r) => <strong>{r.resortName}</strong> },
