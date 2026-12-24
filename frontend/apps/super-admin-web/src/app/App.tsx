@@ -14,6 +14,7 @@ import { ServicesPage } from "../features/services/ServicesPage";
 import { ProductsPage } from "../features/products/ProductsPage";
 import { ClientsPage } from "../features/clients/ClientsPage";
 import { BranchesPage } from "../features/branches/BranchesPage";
+import { BookingsPage } from "../features/bookings/BookingsPage";
 import { AuditLogsPage } from "../features/settings/AuditLogsPage";
 import { CompanyProfilePage } from "../features/settings/CompanyProfilePage";
 import { UsersPage } from "../features/settings/UsersPage";
@@ -264,6 +265,8 @@ export function App() {
             }}
             onClearClientFilter={() => setBranchClientFilter(null)}
           />
+        ) : activeId === "bookings" ? (
+          <BookingsPage />
         ) : activeId === "plans" ? (
           <MastersPage activeTab="plans" />
         ) : activeId === "settings" ? (
