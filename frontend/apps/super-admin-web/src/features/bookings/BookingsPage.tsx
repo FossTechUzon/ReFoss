@@ -2,16 +2,9 @@ import { useState, type FormEvent } from "react";
 import { DataTable, type Column } from "../../components/DataTable";
 import { Modal } from "../../components/Modal";
 import { INITIAL_BRANCHES } from "../branches/initialBranchesData";
+import { INITIAL_MASTERS_STATE } from "../masters/data/initialMastersData";
 import { INITIAL_BOOKINGS } from "./initialBookingsData";
-import type { BookingRecord, BookingStatus } from "./types";
-
-function calcNights(checkIn: string, checkOut: string): number {
-  if (!checkIn || !checkOut) return 1;
-  const start = new Date(`${checkIn}T00:00:00`);
-  const end = new Date(`${checkOut}T00:00:00`);
-  const diff = Math.round((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24));
-  return diff > 0 ? diff : 1;
-}
+import type { BookingRecord, BookingStatus, PaymentMode } from "./types";
 
 function formatDateDDMMYYYY(dateStr: string): string {
   if (!dateStr) return "—";
@@ -28,19 +21,26 @@ export function BookingsPage() {
   const [editing, setEditing] = useState<BookingRecord | null>(null);
 
   const resorts = Array.from(new Set(INITIAL_BRANCHES.map((b) => b.resortName)));
+  const paymentMethods = INITIAL_MASTERS_STATE.paymentMethods.filter((pm) => pm.isActive);
 
   const createEmptyDraft = (): Omit<BookingRecord, "id"> => ({
     bookingCode: `BK-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`,
     resortName: resorts[0] ?? "Anchaviyo Resort",
     checkInDate: "",
-    checkOutDate: "",
     adults: 2,
     children: 0,
     guestName: "",
     email: "",
     phone: "",
     whatsappNumber: "",
-    status: "Confirmed",
+    pincode: "",
+    city: "",
+    state: "",
+    country: "",
+    address: "",
+    paymentMode: "Online",
+    paymentMethod: paymentMethods[0]?.name ?? "Cash",
+    status: "Pending",
   });
 
   const [draft, setDraft] = useState<Omit<BookingRecord, "id">>(createEmptyDraft);
@@ -88,37 +88,47 @@ export function BookingsPage() {
     {
       key: "bookingCode",
       header: "Booking ID",
-      render: (r) => (
-        <div>
-          <strong>{r.bookingCode}</strong>
-          <div className="form-hint">{r.resortName}</div>
-        </div>
-      ),
+      render: (r) => <strong>{r.bookingCode}</strong>,
+    },
+    {
+      key: "resortName",
+      header: "Resort Name",
+      render: (r) => r.resortName,
     },
     {
       key: "guestName",
       header: "Guest",
+      render: (r) => <strong>{r.guestName}</strong>,
+    },
+    {
+      key: "whatsappNumber",
+      header: "WhatsApp Number",
       render: (r) => (
-        <div>
-          <strong>{r.guestName}</strong>
-          <div className="form-hint">{r.phone}</div>
-        </div>
+        <span style={{ whiteSpace: "nowrap" }}>{r.whatsappNumber || "—"}</span>
+      ),
+    },
+    {
+      key: "email",
+      header: "Email",
+      render: (r) => (
+        <span style={{ wordBreak: "break-word" }}>{r.email || "—"}</span>
       ),
     },
     {
       key: "stayDates",
-      header: "Check-in / Check-out",
+      header: "Check-in",
       render: (r) => (
-        <div>
-          <div>{formatDateDDMMYYYY(r.checkInDate)} → {formatDateDDMMYYYY(r.checkOutDate)}</div>
-          <div className="form-hint">{calcNights(r.checkInDate, r.checkOutDate)} Night(s)</div>
-        </div>
+        <span style={{ whiteSpace: "nowrap" }}>{formatDateDDMMYYYY(r.checkInDate)}</span>
       ),
     },
     {
       key: "occupancy",
       header: "Guests",
-      render: (r) => `${r.adults}A${r.children > 0 ? `, ${r.children}C` : ""}`,
+      render: (r) => (
+        <span style={{ whiteSpace: "nowrap" }}>
+          {`${r.adults}A${r.children > 0 ? `, ${r.children}C` : ""}`}
+        </span>
+      ),
     },
     {
       key: "status",
@@ -187,7 +197,7 @@ export function BookingsPage() {
       >
         <form onSubmit={handleSave} className="form-grid">
           <div className="form-section">
-            <div className="form-section-title">Stay & Occupancy</div>
+            <div className="form-section-title">Visit Information</div>
             <div className="form-field">
               <label htmlFor="bk-resort">Resort</label>
               <select
@@ -203,34 +213,32 @@ export function BookingsPage() {
                 ))}
               </select>
             </div>
-            <div className="form-row-2">
-              <div className="form-field">
-                <label htmlFor="bk-adults">Adults</label>
-                <input
-                  id="bk-adults"
-                  type="number"
-                  className="input"
-                  min={1}
-                  required
-                  value={draft.adults}
-                  onChange={(e) =>
-                    setDraft((p) => ({ ...p, adults: Number(e.target.value) || 1 }))
-                  }
-                />
-              </div>
-              <div className="form-field">
-                <label htmlFor="bk-children">Children</label>
-                <input
-                  id="bk-children"
-                  type="number"
-                  className="input"
-                  min={0}
-                  value={draft.children}
-                  onChange={(e) =>
-                    setDraft((p) => ({ ...p, children: Math.max(0, Number(e.target.value)) }))
-                  }
-                />
-              </div>
+            <div className="form-field">
+              <label htmlFor="bk-adults">Adults</label>
+              <input
+                id="bk-adults"
+                type="number"
+                className="input"
+                min={1}
+                required
+                value={draft.adults}
+                onChange={(e) =>
+                  setDraft((p) => ({ ...p, adults: Number(e.target.value) || 1 }))
+                }
+              />
+            </div>
+            <div className="form-field">
+              <label htmlFor="bk-children">Children</label>
+              <input
+                id="bk-children"
+                type="number"
+                className="input"
+                min={0}
+                value={draft.children}
+                onChange={(e) =>
+                  setDraft((p) => ({ ...p, children: Math.max(0, Number(e.target.value)) }))
+                }
+              />
             </div>
             <div className="form-field">
               <label htmlFor="bk-checkin">Check-in Date</label>
@@ -242,33 +250,6 @@ export function BookingsPage() {
                 value={draft.checkInDate}
                 onChange={(e) => setDraft((p) => ({ ...p, checkInDate: e.target.value }))}
               />
-            </div>
-            <div className="form-field">
-              <label htmlFor="bk-checkout">Check-out Date</label>
-              <input
-                id="bk-checkout"
-                type="date"
-                className="input"
-                required
-                min={draft.checkInDate || undefined}
-                value={draft.checkOutDate}
-                onChange={(e) => setDraft((p) => ({ ...p, checkOutDate: e.target.value }))}
-              />
-            </div>
-            <div className="form-field">
-              <label htmlFor="bk-status">Status</label>
-              <select
-                id="bk-status"
-                className="select"
-                value={draft.status}
-                onChange={(e) =>
-                  setDraft((p) => ({ ...p, status: e.target.value as BookingStatus }))
-                }
-              >
-                <option value="Pending">Pending</option>
-                <option value="Confirmed">Confirmed</option>
-                <option value="Decline">Decline</option>
-              </select>
             </div>
           </div>
 
@@ -317,6 +298,96 @@ export function BookingsPage() {
                 value={draft.whatsappNumber}
                 onChange={(e) => setDraft((p) => ({ ...p, whatsappNumber: e.target.value }))}
               />
+            </div>
+          </div>
+
+          <div className="form-section">
+            <div className="form-section-title">Address</div>
+            <div className="form-field">
+              <label htmlFor="bk-pincode">Pincode</label>
+              <input
+                id="bk-pincode"
+                className="input"
+                required
+                placeholder="e.g. 400001"
+                value={draft.pincode}
+                onChange={(e) => setDraft((p) => ({ ...p, pincode: e.target.value }))}
+              />
+            </div>
+            <div className="form-field">
+              <label htmlFor="bk-city">City</label>
+              <input
+                id="bk-city"
+                className="input"
+                required
+                value={draft.city}
+                onChange={(e) => setDraft((p) => ({ ...p, city: e.target.value }))}
+              />
+            </div>
+            <div className="form-field">
+              <label htmlFor="bk-state">State</label>
+              <input
+                id="bk-state"
+                className="input"
+                required
+                value={draft.state}
+                onChange={(e) => setDraft((p) => ({ ...p, state: e.target.value }))}
+              />
+            </div>
+            <div className="form-field">
+              <label htmlFor="bk-country">Country</label>
+              <input
+                id="bk-country"
+                className="input"
+                required
+                value={draft.country}
+                onChange={(e) => setDraft((p) => ({ ...p, country: e.target.value }))}
+              />
+            </div>
+            <div className="form-field" style={{ gridColumn: "1 / -1" }}>
+              <label htmlFor="bk-address">Address</label>
+              <textarea
+                id="bk-address"
+                className="textarea"
+                rows={2}
+                required
+                placeholder="Street, landmark, area..."
+                value={draft.address}
+                onChange={(e) => setDraft((p) => ({ ...p, address: e.target.value }))}
+              />
+            </div>
+          </div>
+
+          <div className="form-section">
+            <div className="form-section-title">Payment</div>
+            <div className="form-field">
+              <label htmlFor="bk-pay-mode">Payment Mode</label>
+              <select
+                id="bk-pay-mode"
+                className="select"
+                value={draft.paymentMode}
+                onChange={(e) =>
+                  setDraft((p) => ({ ...p, paymentMode: e.target.value as PaymentMode }))
+                }
+              >
+                <option value="Online">Online</option>
+                <option value="Offline">Offline</option>
+              </select>
+            </div>
+            <div className="form-field">
+              <label htmlFor="bk-pay-method">Payment Method</label>
+              <select
+                id="bk-pay-method"
+                className="select"
+                value={draft.paymentMethod}
+                onChange={(e) => setDraft((p) => ({ ...p, paymentMethod: e.target.value }))}
+              >
+                {paymentMethods.map((pm) => (
+                  <option key={pm.id} value={pm.name}>
+                    {pm.name}
+                  </option>
+                ))}
+              </select>
             </div>
           </div>
 

@@ -12,6 +12,7 @@ export interface DataTableProps<T extends { id: string }> {
   rows: T[];
   emptyMessage?: string;
   onAddBranch?: (row: T) => void;
+  onAssignPermissions?: (row: T) => void;
   onEdit?: (row: T) => void;
   onDetails?: (row: T) => void;
   onToggleStatus?: (row: T) => void;
@@ -28,6 +29,7 @@ export function DataTable<T extends { id: string; isActive?: boolean }>({
   rows,
   emptyMessage = "No records found.",
   onAddBranch,
+  onAssignPermissions,
   onEdit,
   onDetails,
   onToggleStatus,
@@ -36,7 +38,9 @@ export function DataTable<T extends { id: string; isActive?: boolean }>({
   const [openRowId, setOpenRowId] = useState<string | null>(null);
   const [menuPos, setMenuPos] = useState<MenuPosition | null>(null);
   const [detailsRow, setDetailsRow] = useState<T | null>(null);
-  const hasActions = Boolean(onAddBranch || onEdit || onDetails || onToggleStatus || onDelete);
+  const hasActions = Boolean(
+    onAddBranch || onAssignPermissions || onEdit || onDetails || onToggleStatus || onDelete
+  );
 
   useEffect(() => {
     if (!openRowId) return;
@@ -184,6 +188,24 @@ export function DataTable<T extends { id: string; isActive?: boolean }>({
                                 </svg>
                                 <span>Details</span>
                               </button>
+
+                              {onAssignPermissions && (
+                                <button
+                                  type="button"
+                                  role="menuitem"
+                                  className="action-dropdown-item permissions"
+                                  onClick={() => {
+                                    closeMenu();
+                                    onAssignPermissions(row);
+                                  }}
+                                >
+                                  <svg className="action-icon permissions" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                                    <path d="m9 12 2 2 4-4" />
+                                  </svg>
+                                  <span>Assign Permissions</span>
+                                </button>
+                              )}
 
                               {onToggleStatus && typeof row.isActive === "boolean" && (
                                 <button

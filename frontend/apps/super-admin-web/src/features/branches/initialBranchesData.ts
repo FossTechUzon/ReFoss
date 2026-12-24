@@ -5,7 +5,7 @@ export const INITIAL_BRANCHES: BranchRecord[] = [
     id: "br-1",
     clientName: "AquaSplash Hospitality Pvt Ltd",
     branchName: "AquaSplash — Lonavala Main",
-    resortName: "AquaSplash Water Park",
+    resortName: "Aqua Water Park",
     resortType: "Water Park",
     branchManager: "Vikram Desai",
     contactNumber: "+91 98220 33110",

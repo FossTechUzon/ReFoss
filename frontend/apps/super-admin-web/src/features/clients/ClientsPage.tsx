@@ -3,6 +3,11 @@ import { DataTable, type Column } from "../../components/DataTable";
 import { Modal } from "../../components/Modal";
 import { StatusBadge } from "../../components/StatusBadge";
 import { INITIAL_MASTERS_STATE } from "../masters/data/initialMastersData";
+import {
+  AssignPermissionsPage,
+  createDefaultClientPermissions,
+  type ClientPermissionsMap,
+} from "./AssignPermissionsPage";
 import { INITIAL_CLIENTS } from "./initialClientsData";
 import type { ClientAccountStatus, ClientRecord } from "./types";
 
@@ -36,6 +41,10 @@ export function ClientsPage({ onAddBranch, onViewBranches }: ClientsPageProps = 
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<ClientRecord | null>(null);
   const [showPassword, setShowPassword] = useState(false);
+  const [permissionClient, setPermissionClient] = useState<ClientRecord | null>(null);
+  const [permissionsByClientId, setPermissionsByClientId] = useState<
+    Record<string, ClientPermissionsMap>
+  >({});
 
   const countries = INITIAL_MASTERS_STATE.countries;
   const states = INITIAL_MASTERS_STATE.states;
@@ -212,7 +221,11 @@ export function ClientsPage({ onAddBranch, onViewBranches }: ClientsPageProps = 
       render: (r) => (
         <div>
           <div>{r.contactPersons.join(", ") || "—"}</div>
-          <div className="form-hint">{r.emails[0] ?? r.mobileNumbers[0] ?? "—"}</div>
+          {r.mobileNumbers[0] && (
+            <div className="form-hint" style={{ whiteSpace: "nowrap" }}>
+              {r.mobileNumbers[0]}
+            </div>
+          )}
         </div>
       ),
     },
@@ -223,7 +236,18 @@ export function ClientsPage({ onAddBranch, onViewBranches }: ClientsPageProps = 
         const city = cityById.get(r.cityId)?.name;
         const state = stateById.get(r.stateId)?.name;
         const country = countryById.get(r.countryId)?.isoCode;
-        return [city, state, country].filter(Boolean).join(", ") || "—";
+        const parts = [city, state, country].filter(Boolean);
+        if (parts.length === 0) return "—";
+        return (
+          <div>
+            <div>{parts[0]}</div>
+            {parts.slice(1).map((part) => (
+              <div key={part} className="form-hint">
+                {part}
+              </div>
+            ))}
+          </div>
+        );
       },
     },
     {
@@ -271,6 +295,22 @@ export function ClientsPage({ onAddBranch, onViewBranches }: ClientsPageProps = 
       ),
     },
   ];
+
+  if (permissionClient) {
+    return (
+      <AssignPermissionsPage
+        client={permissionClient}
+        initialPermissions={
+          permissionsByClientId[permissionClient.id] ?? createDefaultClientPermissions()
+        }
+        onBack={() => setPermissionClient(null)}
+        onSave={(clientId, perms) => {
+          setPermissionsByClientId((prev) => ({ ...prev, [clientId]: perms }));
+          setPermissionClient(null);
+        }}
+      />
+    );
+  }
 
   return (
     <section className="card">
@@ -357,6 +397,7 @@ export function ClientsPage({ onAddBranch, onViewBranches }: ClientsPageProps = 
         rows={filtered}
         emptyMessage="No clients found."
         onAddBranch={onAddBranch}
+        onAssignPermissions={(row) => setPermissionClient(row)}
         onEdit={openEdit}
         onToggleStatus={(row) =>
           setClients((prev) =>
