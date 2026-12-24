@@ -30,6 +30,9 @@ export function ClientsPage({ onAddBranch, onViewBranches }: ClientsPageProps = 
   const [clients, setClients] = useState<ClientRecord[]>(INITIAL_CLIENTS);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | ClientAccountStatus>("all");
+  const [clientFilter, setClientFilter] = useState("all");
+  const [cityFilter, setCityFilter] = useState("all");
+  const [planFilter, setPlanFilter] = useState("all");
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<ClientRecord | null>(null);
   const [showPassword, setShowPassword] = useState(false);
@@ -86,7 +89,20 @@ export function ClientsPage({ onAddBranch, onViewBranches }: ClientsPageProps = 
   const availableStates = states.filter((s) => s.countryId === draft.countryId);
   const availableCities = cities.filter((c) => c.stateId === draft.stateId);
 
+  const clientOptions = Array.from(new Set(clients.map((c) => c.companyName).filter(Boolean))).sort();
+  const cityOptions = Array.from(
+    new Set(clients.map((c) => cityById.get(c.cityId)?.name).filter((n): n is string => Boolean(n)))
+  ).sort();
+  const planOptions = Array.from(
+    new Set(plans.map((p) => p.name).filter(Boolean))
+  ).sort();
+
   const filtered = clients.filter((c) => {
+    const matchesClient = clientFilter === "all" || c.companyName === clientFilter;
+    const cityName = cityById.get(c.cityId)?.name ?? "";
+    const matchesCity = cityFilter === "all" || cityName === cityFilter;
+    const planName = planById.get(c.planId)?.name ?? "";
+    const matchesPlan = planFilter === "all" || planName === planFilter;
     const matchesStatus = statusFilter === "all" || c.status === statusFilter;
     const q = search.trim().toLowerCase();
     const matchesSearch =
@@ -96,7 +112,7 @@ export function ClientsPage({ onAddBranch, onViewBranches }: ClientsPageProps = 
       c.taxNumber.toLowerCase().includes(q) ||
       c.emails.some((e) => e.toLowerCase().includes(q)) ||
       c.contactPersons.some((p) => p.toLowerCase().includes(q));
-    return matchesStatus && matchesSearch;
+    return matchesClient && matchesCity && matchesPlan && matchesStatus && matchesSearch;
   });
 
   function openCreate() {
@@ -269,6 +285,45 @@ export function ClientsPage({ onAddBranch, onViewBranches }: ClientsPageProps = 
           />
           <select
             className="select"
+            aria-label="Filter by client"
+            value={clientFilter}
+            onChange={(e) => setClientFilter(e.target.value)}
+          >
+            <option value="all">All Clients</option>
+            {clientOptions.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
+          <select
+            className="select"
+            aria-label="Filter by city"
+            value={cityFilter}
+            onChange={(e) => setCityFilter(e.target.value)}
+          >
+            <option value="all">All Cities</option>
+            {cityOptions.map((city) => (
+              <option key={city} value={city}>
+                {city}
+              </option>
+            ))}
+          </select>
+          <select
+            className="select"
+            aria-label="Filter by plan"
+            value={planFilter}
+            onChange={(e) => setPlanFilter(e.target.value)}
+          >
+            <option value="all">All Plans</option>
+            {planOptions.map((plan) => (
+              <option key={plan} value={plan}>
+                {plan}
+              </option>
+            ))}
+          </select>
+          <select
+            className="select"
             aria-label="Filter by status"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value as "all" | ClientAccountStatus)}
@@ -283,6 +338,9 @@ export function ClientsPage({ onAddBranch, onViewBranches }: ClientsPageProps = 
             className="btn btn-cancel btn-sm"
             onClick={() => {
               setSearch("");
+              setClientFilter("all");
+              setCityFilter("all");
+              setPlanFilter("all");
               setStatusFilter("all");
             }}
           >
