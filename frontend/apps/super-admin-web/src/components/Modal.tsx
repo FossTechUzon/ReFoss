@@ -4,7 +4,7 @@ export interface ModalProps {
   open: boolean;
   title: string;
   onClose: () => void;
-  size?: "md" | "lg";
+  size?: "md" | "lg" | "xl";
   children: ReactNode;
 }
 

@@ -1047,6 +1047,20 @@ body {
   border-top: 1px solid #cbd5e1;
 }
 
+.modal-xl {
+  max-width: 920px;
+}
+
+.modal-xl .form-section {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+@media (max-width: 900px) {
+  .modal-xl .form-section {
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  }
+}
+
 .form-section-title {
   grid-column: 1 / -1;
   font-size: 0.78rem;

@@ -1,19 +1,9 @@
 import { useState, type FormEvent } from "react";
 import { DataTable, type Column } from "../../components/DataTable";
 import { Modal } from "../../components/Modal";
-import { StatusBadge } from "../../components/StatusBadge";
 import { INITIAL_BRANCHES } from "../branches/initialBranchesData";
-import {
-  ANCHAVIYO_RATE_PLANS,
-  ANCHAVIYO_ROOM_CATEGORIES,
-  INITIAL_BOOKINGS,
-} from "./initialBookingsData";
-import type {
-  AnchaviyoRatePlan,
-  AnchaviyoRoomCategory,
-  BookingRecord,
-  BookingStatus,
-} from "./types";
+import { INITIAL_BOOKINGS } from "./initialBookingsData";
+import type { BookingRecord, BookingStatus } from "./types";
 
 function calcNights(checkIn: string, checkOut: string): number {
   if (!checkIn || !checkOut) return 1;
@@ -23,17 +13,11 @@ function calcNights(checkIn: string, checkOut: string): number {
   return diff > 0 ? diff : 1;
 }
 
-function estimateTotal(
-  roomCategory: AnchaviyoRoomCategory,
-  ratePlan: AnchaviyoRatePlan,
-  checkIn: string,
-  checkOut: string,
-  rooms: number
-): number {
-  const roomRate = ANCHAVIYO_ROOM_CATEGORIES.find((r) => r.name === roomCategory)?.baseRate ?? 8000;
-  const planAddon = ANCHAVIYO_RATE_PLANS.find((p) => p.name === ratePlan)?.mealAddonPerNight ?? 0;
-  const nights = calcNights(checkIn, checkOut);
-  return (roomRate + planAddon) * nights * Math.max(1, rooms);
+function formatDateDDMMYYYY(dateStr: string): string {
+  if (!dateStr) return "—";
+  const parts = dateStr.split("-");
+  if (parts.length !== 3) return dateStr;
+  return `${parts[2]}-${parts[1]}-${parts[0]}`;
 }
 
 export function BookingsPage() {
@@ -44,31 +28,20 @@ export function BookingsPage() {
   const [editing, setEditing] = useState<BookingRecord | null>(null);
 
   const resorts = Array.from(new Set(INITIAL_BRANCHES.map((b) => b.resortName)));
-  const today = new Date().toISOString().slice(0, 10);
-  const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
 
-  const createEmptyDraft = (): Omit<BookingRecord, "id"> => {
-    const roomCategory: AnchaviyoRoomCategory = ANCHAVIYO_ROOM_CATEGORIES[0].name;
-    const ratePlan: AnchaviyoRatePlan = ANCHAVIYO_RATE_PLANS[1].name;
-    return {
-      bookingCode: `BK-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`,
-      resortName: resorts[0] ?? "Anchaviyo Resort",
-      checkInDate: today,
-      checkOutDate: tomorrow,
-      rooms: 1,
-      adults: 2,
-      children: 0,
-      promoCode: "",
-      roomCategory,
-      ratePlan,
-      guestName: "",
-      email: "",
-      phone: "",
-      specialRequests: "",
-      totalAmount: estimateTotal(roomCategory, ratePlan, today, tomorrow, 1),
-      status: "Confirmed",
-    };
-  };
+  const createEmptyDraft = (): Omit<BookingRecord, "id"> => ({
+    bookingCode: `BK-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`,
+    resortName: resorts[0] ?? "Anchaviyo Resort",
+    checkInDate: "",
+    checkOutDate: "",
+    adults: 2,
+    children: 0,
+    guestName: "",
+    email: "",
+    phone: "",
+    whatsappNumber: "",
+    status: "Confirmed",
+  });
 
   const [draft, setDraft] = useState<Omit<BookingRecord, "id">>(createEmptyDraft);
 
@@ -81,9 +54,8 @@ export function BookingsPage() {
       b.guestName.toLowerCase().includes(q) ||
       b.email.toLowerCase().includes(q) ||
       b.phone.toLowerCase().includes(q) ||
-      b.roomCategory.toLowerCase().includes(q) ||
-      b.ratePlan.toLowerCase().includes(q) ||
-      b.promoCode.toLowerCase().includes(q);
+      b.whatsappNumber.toLowerCase().includes(q) ||
+      b.resortName.toLowerCase().includes(q);
     return matchesStatus && matchesSearch;
   });
 
@@ -98,22 +70,6 @@ export function BookingsPage() {
     const { id: _id, ...rest } = booking;
     setDraft(rest);
     setModalOpen(true);
-  }
-
-  function updateStayPricing(patch: Partial<Omit<BookingRecord, "id">>) {
-    setDraft((prev) => {
-      const next = { ...prev, ...patch };
-      return {
-        ...next,
-        totalAmount: estimateTotal(
-          next.roomCategory,
-          next.ratePlan,
-          next.checkInDate,
-          next.checkOutDate,
-          next.rooms
-        ),
-      };
-    });
   }
 
   function handleSave(e: FormEvent) {
@@ -154,43 +110,35 @@ export function BookingsPage() {
       header: "Check-in / Check-out",
       render: (r) => (
         <div>
-          <div>{r.checkInDate} → {r.checkOutDate}</div>
+          <div>{formatDateDDMMYYYY(r.checkInDate)} → {formatDateDDMMYYYY(r.checkOutDate)}</div>
           <div className="form-hint">{calcNights(r.checkInDate, r.checkOutDate)} Night(s)</div>
         </div>
       ),
     },
     {
-      key: "roomCategory",
-      header: "Room & Package",
-      render: (r) => (
-        <div>
-          <strong>{r.roomCategory}</strong>
-          <div className="form-hint">{r.ratePlan}</div>
-        </div>
-      ),
-    },
-    {
       key: "occupancy",
-      header: "Guests / Rooms",
-      render: (r) =>
-        `${r.rooms} Room${r.rooms > 1 ? "s" : ""} · ${r.adults}A${
-          r.children > 0 ? `, ${r.children}C` : ""
-        }`,
-    },
-    {
-      key: "totalAmount",
-      header: "Amount",
-      render: (r) => <strong>₹{r.totalAmount.toLocaleString("en-IN")}</strong>,
+      header: "Guests",
+      render: (r) => `${r.adults}A${r.children > 0 ? `, ${r.children}C` : ""}`,
     },
     {
       key: "status",
       header: "Status",
       render: (r) => (
-        <StatusBadge
-          active={r.status === "Confirmed" || r.status === "Checked-In"}
-          activeLabel={r.status}
-          inactiveLabel={r.status}
-        />
+        <select
+          className="select"
+          aria-label={`Status for ${r.bookingCode}`}
+          value={r.status}
+          onChange={(e) => {
+            const nextStatus = e.target.value as BookingStatus;
+            setBookings((prev) =>
+              prev.map((b) => (b.id === r.id ? { ...b, status: nextStatus } : b))
+            );
+          }}
+        >
+          <option value="Pending">Pending</option>
+          <option value="Confirmed">Confirmed</option>
+          <option value="Decline">Decline</option>
+        </select>
       ),
     },
   ];
@@ -202,7 +150,7 @@ export function BookingsPage() {
           <input
             type="search"
             className="input"
-            placeholder="Search guest, booking ID, room, promo..."
+            placeholder="Search guest, booking ID, resort..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
@@ -213,10 +161,9 @@ export function BookingsPage() {
             onChange={(e) => setStatusFilter(e.target.value as "all" | BookingStatus)}
           >
             <option value="all">All Status</option>
-            <option value="Confirmed">Confirmed</option>
             <option value="Pending">Pending</option>
-            <option value="Checked-In">Checked-In</option>
-            <option value="Cancelled">Cancelled</option>
+            <option value="Confirmed">Confirmed</option>
+            <option value="Decline">Decline</option>
           </select>
         </div>
         <button type="button" className="btn btn-create" onClick={openCreate}>
@@ -234,6 +181,7 @@ export function BookingsPage() {
 
       <Modal
         open={modalOpen}
+        size="xl"
         title={editing ? `Edit Booking (${editing.bookingCode})` : "Create Booking"}
         onClose={() => setModalOpen(false)}
       >
@@ -254,53 +202,6 @@ export function BookingsPage() {
                   </option>
                 ))}
               </select>
-            </div>
-            <div className="form-field">
-              <label htmlFor="bk-promo">Promo / Special Code</label>
-              <input
-                id="bk-promo"
-                className="input"
-                placeholder="Optional promo code"
-                value={draft.promoCode}
-                onChange={(e) =>
-                  setDraft((p) => ({ ...p, promoCode: e.target.value.toUpperCase() }))
-                }
-              />
-            </div>
-            <div className="form-field">
-              <label htmlFor="bk-checkin">Check-in Date</label>
-              <input
-                id="bk-checkin"
-                type="date"
-                className="input"
-                required
-                value={draft.checkInDate}
-                onChange={(e) => updateStayPricing({ checkInDate: e.target.value })}
-              />
-            </div>
-            <div className="form-field">
-              <label htmlFor="bk-checkout">Check-out Date</label>
-              <input
-                id="bk-checkout"
-                type="date"
-                className="input"
-                required
-                min={draft.checkInDate}
-                value={draft.checkOutDate}
-                onChange={(e) => updateStayPricing({ checkOutDate: e.target.value })}
-              />
-            </div>
-            <div className="form-field">
-              <label htmlFor="bk-rooms">Rooms</label>
-              <input
-                id="bk-rooms"
-                type="number"
-                className="input"
-                min={1}
-                required
-                value={draft.rooms}
-                onChange={(e) => updateStayPricing({ rooms: Number(e.target.value) || 1 })}
-              />
             </div>
             <div className="form-row-2">
               <div className="form-field">
@@ -331,66 +232,31 @@ export function BookingsPage() {
                 />
               </div>
             </div>
-          </div>
-
-          <div className="form-section">
-            <div className="form-section-title">Room Category & Package</div>
             <div className="form-field">
-              <label htmlFor="bk-room-cat">Room Category</label>
-              <select
-                id="bk-room-cat"
-                className="select"
-                required
-                value={draft.roomCategory}
-                onChange={(e) =>
-                  updateStayPricing({
-                    roomCategory: e.target.value as AnchaviyoRoomCategory,
-                  })
-                }
-              >
-                {ANCHAVIYO_ROOM_CATEGORIES.map((cat) => (
-                  <option key={cat.name} value={cat.name}>
-                    {cat.name} (₹{cat.baseRate.toLocaleString("en-IN")}/night)
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="form-field">
-              <label htmlFor="bk-rate-plan">Package / Rate Plan</label>
-              <select
-                id="bk-rate-plan"
-                className="select"
-                required
-                value={draft.ratePlan}
-                onChange={(e) =>
-                  updateStayPricing({
-                    ratePlan: e.target.value as AnchaviyoRatePlan,
-                  })
-                }
-              >
-                {ANCHAVIYO_RATE_PLANS.map((plan) => (
-                  <option key={plan.name} value={plan.name}>
-                    {plan.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="form-field">
-              <label htmlFor="bk-amount">Total Amount (₹)</label>
+              <label htmlFor="bk-checkin">Check-in Date</label>
               <input
-                id="bk-amount"
-                type="number"
+                id="bk-checkin"
+                type="date"
                 className="input"
-                min={0}
                 required
-                value={draft.totalAmount}
-                onChange={(e) =>
-                  setDraft((p) => ({ ...p, totalAmount: Number(e.target.value) || 0 }))
-                }
+                value={draft.checkInDate}
+                onChange={(e) => setDraft((p) => ({ ...p, checkInDate: e.target.value }))}
               />
             </div>
             <div className="form-field">
-              <label htmlFor="bk-status">Booking Status</label>
+              <label htmlFor="bk-checkout">Check-out Date</label>
+              <input
+                id="bk-checkout"
+                type="date"
+                className="input"
+                required
+                min={draft.checkInDate || undefined}
+                value={draft.checkOutDate}
+                onChange={(e) => setDraft((p) => ({ ...p, checkOutDate: e.target.value }))}
+              />
+            </div>
+            <div className="form-field">
+              <label htmlFor="bk-status">Status</label>
               <select
                 id="bk-status"
                 className="select"
@@ -399,10 +265,9 @@ export function BookingsPage() {
                   setDraft((p) => ({ ...p, status: e.target.value as BookingStatus }))
                 }
               >
-                <option value="Confirmed">Confirmed</option>
                 <option value="Pending">Pending</option>
-                <option value="Checked-In">Checked-In</option>
-                <option value="Cancelled">Cancelled</option>
+                <option value="Confirmed">Confirmed</option>
+                <option value="Decline">Decline</option>
               </select>
             </div>
           </div>
@@ -433,7 +298,7 @@ export function BookingsPage() {
               />
             </div>
             <div className="form-field">
-              <label htmlFor="bk-phone">Phone Number</label>
+              <label htmlFor="bk-phone">Emergency Number</label>
               <input
                 id="bk-phone"
                 className="input"
@@ -443,15 +308,14 @@ export function BookingsPage() {
                 onChange={(e) => setDraft((p) => ({ ...p, phone: e.target.value }))}
               />
             </div>
-            <div className="form-field" style={{ gridColumn: "1 / -1" }}>
-              <label htmlFor="bk-notes">Message / Special Requirements</label>
-              <textarea
-                id="bk-notes"
-                className="textarea"
-                rows={2}
-                placeholder="Arrival time, meal preferences, or special requests..."
-                value={draft.specialRequests}
-                onChange={(e) => setDraft((p) => ({ ...p, specialRequests: e.target.value }))}
+            <div className="form-field">
+              <label htmlFor="bk-whatsapp">WhatsApp Number</label>
+              <input
+                id="bk-whatsapp"
+                className="input"
+                placeholder="+91 ..."
+                value={draft.whatsappNumber}
+                onChange={(e) => setDraft((p) => ({ ...p, whatsappNumber: e.target.value }))}
               />
             </div>
           </div>
@@ -465,7 +329,7 @@ export function BookingsPage() {
               ✕ Cancel
             </button>
             <button type="submit" className="btn btn-save btn-md">
-              💾 Save
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" /><polyline points="17 21 17 13 7 13 7 21" /><polyline points="7 3 7 8 15 8" /></svg> Save
             </button>
           </div>
         </form>

@@ -1,25 +1,4 @@
-import type { AnchaviyoRatePlan, AnchaviyoRoomCategory, BookingRecord } from "./types";
-
-export const ANCHAVIYO_ROOM_CATEGORIES: { name: AnchaviyoRoomCategory; baseRate: number }[] = [
-  { name: "A-Shaped Room", baseRate: 7500 },
-  { name: "Bee Hive Room", baseRate: 8000 },
-  { name: "Barrel Room", baseRate: 8500 },
-  { name: "Treehouse Room", baseRate: 11000 },
-  { name: "Stone Edge Room", baseRate: 9500 },
-  { name: "Astrophile Room", baseRate: 12000 },
-  { name: "Timber Cabin (Bougainvillea)", baseRate: 10500 },
-  { name: "Timber Cabin (Magnolia)", baseRate: 10500 },
-  { name: "Riverfront Villa", baseRate: 15500 },
-  { name: "Suite", baseRate: 14000 },
-];
-
-export const ANCHAVIYO_RATE_PLANS: { name: AnchaviyoRatePlan; mealAddonPerNight: number }[] = [
-  { name: "EP (Room Only)", mealAddonPerNight: 0 },
-  { name: "CP (Room with Breakfast)", mealAddonPerNight: 1200 },
-  { name: "MAP (Breakfast + Lunch/Dinner)", mealAddonPerNight: 2800 },
-  { name: "AP (All Meals Included)", mealAddonPerNight: 4000 },
-  { name: "Weekend Getaway Package", mealAddonPerNight: 3500 },
-];
+import type { BookingRecord } from "./types";
 
 export const INITIAL_BOOKINGS: BookingRecord[] = [
   {
@@ -28,17 +7,12 @@ export const INITIAL_BOOKINGS: BookingRecord[] = [
     resortName: "AquaSplash Water Park",
     checkInDate: "2026-12-26",
     checkOutDate: "2026-12-28",
-    rooms: 2,
     adults: 4,
     children: 1,
-    promoCode: "WINTER10",
-    roomCategory: "Treehouse Room",
-    ratePlan: "CP (Room with Breakfast)",
     guestName: "Rohan Deshmukh",
     email: "rohan.deshmukh@example.com",
     phone: "+91 98204 55112",
-    specialRequests: "Early check-in if available; river-facing view preferred.",
-    totalAmount: 48800,
+    whatsappNumber: "+91 98204 55112",
     status: "Confirmed",
   },
   {
@@ -47,18 +21,13 @@ export const INITIAL_BOOKINGS: BookingRecord[] = [
     resortName: "BlueWave Lagoon",
     checkInDate: "2026-12-24",
     checkOutDate: "2026-12-26",
-    rooms: 1,
     adults: 2,
     children: 0,
-    promoCode: "",
-    roomCategory: "Bee Hive Room",
-    ratePlan: "MAP (Breakfast + Lunch/Dinner)",
     guestName: "Ananya Verma",
     email: "ananya.v@example.com",
     phone: "+91 98112 77890",
-    specialRequests: "Jain meal preference for dinner.",
-    totalAmount: 21600,
-    status: "Checked-In",
+    whatsappNumber: "+91 98112 77890",
+    status: "Pending",
   },
   {
     id: "bk-3",
@@ -66,17 +35,12 @@ export const INITIAL_BOOKINGS: BookingRecord[] = [
     resortName: "SunCrest Fun World",
     checkInDate: "2026-12-30",
     checkOutDate: "2027-01-01",
-    rooms: 1,
     adults: 2,
     children: 2,
-    promoCode: "NEWYEAR26",
-    roomCategory: "Riverfront Villa",
-    ratePlan: "AP (All Meals Included)",
     guestName: "Siddharth Nair",
     email: "siddharth.nair@example.com",
     phone: "+91 99001 33445",
-    specialRequests: "Extra child bed required.",
-    totalAmount: 39000,
-    status: "Pending",
+    whatsappNumber: "+91 99001 33445",
+    status: "Decline",
   },
 ];
