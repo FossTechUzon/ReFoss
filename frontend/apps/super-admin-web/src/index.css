@@ -866,67 +866,58 @@ body {
 .action-dropdown-item {
   width: 100%;
   border: 0;
-  background: transparent;
-  color: #0f172a;
+  background: #e0ecff;
+  color: #1d4ed8;
   text-align: left;
-  padding: 8px 10px;
-  border-radius: 7px;
-  font-size: 0.88rem;
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-size: 0.8rem;
   font-weight: 600;
   cursor: pointer;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
+  transition: filter 0.12s ease;
+}
+
+.action-dropdown-item:hover {
+  filter: brightness(0.95);
 }
 
 .action-dropdown-item.edit {
+  background: #fef3c7;
   color: #b45309;
 }
 
-.action-dropdown-item.edit:hover {
-  background: #fef3c7;
-}
-
 .action-dropdown-item.details {
+  background: #ccfbf1;
   color: #0f766e;
 }
 
-.action-dropdown-item.details:hover {
-  background: #ccfbf1;
-}
-
 .action-dropdown-item.toggle {
+  background: #f1f5f9;
   color: #475569;
 }
 
-.action-dropdown-item.toggle:hover {
-  background: #f1f5f9;
-}
-
 .action-dropdown-divider {
-  height: 1px;
-  background: #e2e8f0;
-  margin: 2px 2px;
+  display: none;
 }
 
 .action-dropdown-item.danger {
+  background: #fee2e2;
   color: #dc2626;
 }
 
-.action-dropdown-item.danger:hover {
-  background: #fee2e2;
-}
-
 .action-icon.edit {
-  color: #f59e0b;
+  color: #b45309;
 }
 
 .action-icon.details {
-  color: #0ea5e9;
+  color: #0f766e;
 }
 
 .action-icon.toggle {
-  color: #64748b;
+  color: #475569;
 }
 
 .action-icon.delete {
