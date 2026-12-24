@@ -7,6 +7,7 @@ export type SuperAdminSectionId =
   | "products"
   | "clients"
   | "branches"
+  | "bookings"
   | "plans"
   | "settings";
 
@@ -154,6 +155,10 @@ export const SUPER_ADMIN_NAV: NavItem[] = [
     id: "branches",
     label: "Branch Management",
     // description: "Resorts, branches, managers, locations, plans, and status.",
+  },
+  {
+    id: "bookings",
+    label: "Bookings",
   },
   {
     id: "plans",
