@@ -1,0 +1,15 @@
+{
+  "name": "refoss",
+  "private": true,
+  "scripts": {
+    "dev": "node start-dev.mjs",
+    "dev:all": "node start-dev.mjs",
+    "dev:api": "dotnet run --project backend/src/ReFoss.Api/ReFoss.Api.csproj",
+    "dev:super-admin": "npm --prefix frontend run dev:super-admin",
+    "dev:resort-admin": "npm --prefix frontend run dev:resort-admin",
+    "dev:customer": "npm --prefix frontend run dev:customer",
+    "dev:web-pos": "npm --prefix frontend run dev:web-pos",
+    "install:frontend": "npm --prefix frontend install",
+    "build:api": "dotnet build backend/ReFoss.sln"
+  }
+}
