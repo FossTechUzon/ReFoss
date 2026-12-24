@@ -10,9 +10,20 @@ import type { BranchRecord, BranchStatus } from "./types";
 export interface BranchesPageProps {
   autoOpenCreate?: boolean;
   onAutoOpenHandled?: () => void;
+  clientFilterLabel?: string | null;
+  clientFilterMatch?: string | null;
+  onBackToClients?: () => void;
+  onClearClientFilter?: () => void;
 }
 
-export function BranchesPage({ autoOpenCreate = false, onAutoOpenHandled }: BranchesPageProps) {
+export function BranchesPage({
+  autoOpenCreate = false,
+  onAutoOpenHandled,
+  clientFilterLabel = null,
+  clientFilterMatch = null,
+  onBackToClients,
+  onClearClientFilter,
+}: BranchesPageProps) {
   const [branches, setBranches] = useState<BranchRecord[]>(INITIAL_BRANCHES);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | BranchStatus>("all");
@@ -72,6 +83,14 @@ export function BranchesPage({ autoOpenCreate = false, onAutoOpenHandled }: Bran
   }, [autoOpenCreate]);
 
   const filtered = branches.filter((b) => {
+    if (clientFilterMatch) {
+      const target = clientFilterMatch.toLowerCase();
+      const label = (clientFilterLabel ?? "").toLowerCase();
+      const resort = b.resortName.toLowerCase();
+      if (!resort.includes(target) && !target.includes(resort) && (!label || (!resort.includes(label) && !label.includes(resort)))) {
+        return false;
+      }
+    }
     const matchesStatus = statusFilter === "all" || b.status === statusFilter;
     const q = search.trim().toLowerCase();
     const matchesSearch =
@@ -159,6 +178,39 @@ export function BranchesPage({ autoOpenCreate = false, onAutoOpenHandled }: Bran
 
   return (
     <section className="card">
+      {clientFilterLabel && (
+        <div
+          style={{
+            display: "flex",
+            flexWrap: "wrap",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: "10px",
+            marginBottom: "12px",
+            padding: "10px 12px",
+            background: "#eff6ff",
+            border: "1px solid #bfdbfe",
+            borderRadius: "8px",
+          }}
+        >
+          <span style={{ fontSize: "0.88rem", color: "#1e3a8a" }}>
+            Showing branches for <strong>{clientFilterLabel}</strong>
+          </span>
+          <div style={{ display: "flex", gap: "8px" }}>
+            {onBackToClients && (
+              <button type="button" className="btn btn-cancel btn-sm" onClick={onBackToClients}>
+                ← Back to Clients
+              </button>
+            )}
+            {onClearClientFilter && (
+              <button type="button" className="btn btn-view btn-sm" onClick={onClearClientFilter}>
+                Show All Branches
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
       <div className="toolbar">
         <div className="toolbar-left">
           <input

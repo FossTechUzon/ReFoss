@@ -23,9 +23,10 @@ function parseList(raw: string): string[] {
 
 export interface ClientsPageProps {
   onAddBranch?: (client: ClientRecord) => void;
+  onViewBranches?: (client: ClientRecord) => void;
 }
 
-export function ClientsPage({ onAddBranch }: ClientsPageProps = {}) {
+export function ClientsPage({ onAddBranch, onViewBranches }: ClientsPageProps = {}) {
   const [clients, setClients] = useState<ClientRecord[]>(INITIAL_CLIENTS);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | ClientAccountStatus>("all");
@@ -166,7 +167,25 @@ export function ClientsPage({ onAddBranch }: ClientsPageProps = {}) {
       header: "Company Name",
       render: (r) => (
         <div>
-          <strong>{r.companyName}</strong>
+          <button
+            type="button"
+            onClick={() => onViewBranches?.(r)}
+            style={{
+              border: 0,
+              background: "transparent",
+              padding: 0,
+              color: "#1d4ed8",
+              fontWeight: 700,
+              fontSize: "inherit",
+              fontFamily: "inherit",
+              cursor: "pointer",
+              textAlign: "left",
+              textDecoration: "underline",
+              textUnderlineOffset: "2px",
+            }}
+          >
+            {r.companyName}
+          </button>
           <div className="form-hint">{r.brandName}</div>
         </div>
       ),

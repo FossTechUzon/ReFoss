@@ -28,6 +28,7 @@ export function App() {
   const [mastersOpen, setMastersOpen] = useState(true);
   const [settingsOpen, setSettingsOpen] = useState(initialRoute.sectionId === "settings");
   const [openAddBranch, setOpenAddBranch] = useState(false);
+  const [branchClientFilter, setBranchClientFilter] = useState<{ label: string; match: string } | null>(null);
   const [showLogin, setShowLogin] = useState(window.location.pathname === "/login");
 
   const navigate = (
@@ -242,7 +243,12 @@ export function App() {
         ) : activeId === "clients" ? (
           <ClientsPage
             onAddBranch={() => {
+              setBranchClientFilter(null);
               setOpenAddBranch(true);
+              navigate("branches");
+            }}
+            onViewBranches={(client) => {
+              setBranchClientFilter({ label: client.companyName, match: client.brandName || client.companyName });
               navigate("branches");
             }}
           />
@@ -250,6 +256,13 @@ export function App() {
           <BranchesPage
             autoOpenCreate={openAddBranch}
             onAutoOpenHandled={() => setOpenAddBranch(false)}
+            clientFilterLabel={branchClientFilter?.label ?? null}
+            clientFilterMatch={branchClientFilter?.match ?? null}
+            onBackToClients={() => {
+              setBranchClientFilter(null);
+              navigate("clients");
+            }}
+            onClearClientFilter={() => setBranchClientFilter(null)}
           />
         ) : activeId === "plans" ? (
           <MastersPage activeTab="plans" />
