@@ -27,6 +27,9 @@ export function BranchesPage({
   const [branches, setBranches] = useState<BranchRecord[]>(INITIAL_BRANCHES);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | BranchStatus>("all");
+  const [clientFilter, setClientFilter] = useState("all");
+  const [cityFilter, setCityFilter] = useState("all");
+  const [planFilter, setPlanFilter] = useState("all");
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<BranchRecord | null>(null);
 
@@ -82,15 +85,31 @@ export function BranchesPage({
     }
   }, [autoOpenCreate]);
 
+  const clientOptions = Array.from(new Set(branches.map((b) => b.clientName).filter(Boolean))).sort();
+  const cityOptions = Array.from(new Set(branches.map((b) => b.city).filter(Boolean))).sort();
+  const planOptions = Array.from(
+    new Set([...plans.map((p) => p.name), ...branches.map((b) => b.planName)].filter(Boolean))
+  ).sort();
+
   const filtered = branches.filter((b) => {
     if (clientFilterMatch) {
       const target = clientFilterMatch.toLowerCase();
       const label = (clientFilterLabel ?? "").toLowerCase();
       const resort = b.resortName.toLowerCase();
-      if (!resort.includes(target) && !target.includes(resort) && (!label || (!resort.includes(label) && !label.includes(resort)))) {
+      const client = b.clientName.toLowerCase();
+      if (
+        !resort.includes(target) &&
+        !target.includes(resort) &&
+        !client.includes(target) &&
+        !target.includes(client) &&
+        (!label || (!resort.includes(label) && !label.includes(resort) && !client.includes(label) && !label.includes(client)))
+      ) {
         return false;
       }
     }
+    const matchesClient = clientFilter === "all" || b.clientName === clientFilter;
+    const matchesCity = cityFilter === "all" || b.city === cityFilter;
+    const matchesPlan = planFilter === "all" || b.planName === planFilter;
     const matchesStatus = statusFilter === "all" || b.status === statusFilter;
     const q = search.trim().toLowerCase();
     const matchesSearch =
@@ -103,7 +122,7 @@ export function BranchesPage({
       b.whatsappNumber.toLowerCase().includes(q) ||
       b.city.toLowerCase().includes(q) ||
       b.postalCode.toLowerCase().includes(q);
-    return matchesStatus && matchesSearch;
+    return matchesClient && matchesCity && matchesPlan && matchesStatus && matchesSearch;
   });
 
   function openCreate() {
@@ -222,6 +241,45 @@ export function BranchesPage({
           />
           <select
             className="select"
+            aria-label="Filter by client"
+            value={clientFilter}
+            onChange={(e) => setClientFilter(e.target.value)}
+          >
+            <option value="all">All Clients</option>
+            {clientOptions.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
+          <select
+            className="select"
+            aria-label="Filter by city"
+            value={cityFilter}
+            onChange={(e) => setCityFilter(e.target.value)}
+          >
+            <option value="all">All Cities</option>
+            {cityOptions.map((city) => (
+              <option key={city} value={city}>
+                {city}
+              </option>
+            ))}
+          </select>
+          <select
+            className="select"
+            aria-label="Filter by plan"
+            value={planFilter}
+            onChange={(e) => setPlanFilter(e.target.value)}
+          >
+            <option value="all">All Plans</option>
+            {planOptions.map((plan) => (
+              <option key={plan} value={plan}>
+                {plan}
+              </option>
+            ))}
+          </select>
+          <select
+            className="select"
             aria-label="Filter by status"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value as "all" | BranchStatus)}
@@ -230,6 +288,19 @@ export function BranchesPage({
             <option value="Active">Active</option>
             <option value="Inactive">Inactive</option>
           </select>
+          <button
+            type="button"
+            className="btn btn-cancel btn-sm"
+            onClick={() => {
+              setSearch("");
+              setClientFilter("all");
+              setCityFilter("all");
+              setPlanFilter("all");
+              setStatusFilter("all");
+            }}
+          >
+            ↺ Reset
+          </button>
         </div>
         <button type="button" className="btn btn-create" onClick={openCreate}>
           + Create

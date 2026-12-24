@@ -180,8 +180,8 @@ export function ClientsPage({ onAddBranch, onViewBranches }: ClientsPageProps = 
               fontFamily: "inherit",
               cursor: "pointer",
               textAlign: "left",
-              textDecoration: "underline",
-              textUnderlineOffset: "2px",
+              //textDecoration: "underline",
+              //textUnderlineOffset: "2px",
             }}
           >
             {r.companyName}
@@ -278,6 +278,16 @@ export function ClientsPage({ onAddBranch, onViewBranches }: ClientsPageProps = 
             <option value="Inactive">Inactive</option>
             <option value="Suspended">Suspended</option>
           </select>
+          <button
+            type="button"
+            className="btn btn-cancel btn-sm"
+            onClick={() => {
+              setSearch("");
+              setStatusFilter("all");
+            }}
+          >
+            ↺ Reset
+          </button>
         </div>
         <button type="button" className="btn btn-create" onClick={openCreate}>
           + Create

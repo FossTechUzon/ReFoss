@@ -97,6 +97,16 @@ export function SubscriptionPlansPage({ plans, billingCycles = [], onChange }: S
               </option>
             ))}
           </select>
+          <button
+            type="button"
+            className="btn btn-cancel btn-sm"
+            onClick={() => {
+              setSearch("");
+              setCycleFilter("all");
+            }}
+          >
+            ↺ Reset
+          </button>
         </div>
         <button type="button" className="btn btn-create" onClick={openCreate}>
           + Create

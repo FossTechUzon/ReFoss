@@ -130,7 +130,7 @@ export function AuditLogsPage() {
               setActionFilter("");
             }}
           >
-            ✕ Clear
+            ↺ Reset
           </button>
         </div>
 

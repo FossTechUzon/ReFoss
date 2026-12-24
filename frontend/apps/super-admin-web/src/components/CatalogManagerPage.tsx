@@ -158,6 +158,9 @@ export function CatalogManagerPage({ entityLabel, initialItems, showImage = fals
           <button type="button" className="btn btn-search btn-md">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" /></svg> Search
           </button>
+          <button type="button" className="btn btn-cancel btn-sm" onClick={() => setSearch("")}>
+            ↺ Reset
+          </button>
         </div>
         <button type="button" className="btn btn-create btn-md" onClick={openCreate}>
           + Create

@@ -240,6 +240,9 @@ export function UsersPage() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
+          <button type="button" className="btn btn-cancel btn-sm" onClick={() => setSearch("")}>
+            ↺ Reset
+          </button>
         </div>
         <button type="button" className="btn btn-create" onClick={openCreate}>
           + Create
