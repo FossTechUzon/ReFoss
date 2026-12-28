@@ -43,8 +43,8 @@ namespace ReFoss.Infrastructure.Migrations
 
                     b.Property<string>("BookingCode")
                         .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
 
                     b.Property<DateOnly>("CheckInDate")
                         .HasColumnType("date");
@@ -112,8 +112,8 @@ namespace ReFoss.Infrastructure.Migrations
 
                     b.Property<string>("PaymentMethod")
                         .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<string>("PaymentMode")
                         .IsRequired()

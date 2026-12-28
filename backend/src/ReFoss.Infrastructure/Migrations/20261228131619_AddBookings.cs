@@ -11,80 +11,114 @@ namespace ReFoss.Infrastructure.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.CreateTable(
-                name: "Bookings",
-                columns: table => new
-                {
-                    Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    BookingCode = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
-                    SourceDashboard = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
-                    SubmittedByName = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
-                    SubmittedByEmail = table.Column<string>(type: "nvarchar(256)", maxLength: 256, nullable: false),
-                    ResortName = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
-                    RoomId = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
-                    RoomName = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: true),
-                    PackageId = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
-                    PackageName = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: true),
-                    CheckInDate = table.Column<DateOnly>(type: "date", nullable: false),
-                    CheckInTime = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    CheckOutDate = table.Column<DateOnly>(type: "date", nullable: true),
-                    CheckOutTime = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    Adults = table.Column<int>(type: "int", nullable: false),
-                    Children = table.Column<int>(type: "int", nullable: false),
-                    ChildrenUnder5 = table.Column<int>(type: "int", nullable: false),
-                    Children5To12 = table.Column<int>(type: "int", nullable: false),
-                    ExtraGuests13Plus = table.Column<int>(type: "int", nullable: false),
-                    GuestName = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
-                    Email = table.Column<string>(type: "nvarchar(256)", maxLength: 256, nullable: false),
-                    Phone = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
-                    WhatsAppNumber = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: true),
-                    Pincode = table.Column<string>(type: "nvarchar(20)", maxLength: 20, nullable: true),
-                    City = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
-                    State = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
-                    Country = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
-                    Address = table.Column<string>(type: "nvarchar(1000)", maxLength: 1000, nullable: true),
-                    SpecialRequests = table.Column<string>(type: "nvarchar(2000)", maxLength: 2000, nullable: true),
-                    PaymentMode = table.Column<string>(type: "nvarchar(30)", maxLength: 30, nullable: false),
-                    PaymentMethod = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
-                    Status = table.Column<string>(type: "nvarchar(30)", maxLength: 30, nullable: false),
-                    PaymentStatus = table.Column<string>(type: "nvarchar(30)", maxLength: 30, nullable: false),
-                    Amount = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
-                    Currency = table.Column<string>(type: "nvarchar(3)", maxLength: 3, nullable: false),
-                    RazorpayOrderId = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
-                    RazorpayPaymentId = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
-                    CreatedAtUtc = table.Column<DateTime>(type: "datetime2", nullable: false),
-                    CreatedBy = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
-                    UpdatedAtUtc = table.Column<DateTime>(type: "datetime2", nullable: true),
-                    UpdatedBy = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
-                    IsDeleted = table.Column<bool>(type: "bit", nullable: false)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_Bookings", x => x.Id);
-                });
+            migrationBuilder.Sql(
+                """
+                IF OBJECT_ID(N'[dbo].[Bookings]', N'U') IS NULL
+                BEGIN
+                    CREATE TABLE [dbo].[Bookings] (
+                        [Id] uniqueidentifier NOT NULL,
+                        [BookingCode] nvarchar(40) NOT NULL,
+                        [SourceDashboard] nvarchar(50) NOT NULL,
+                        [SubmittedByName] nvarchar(200) NOT NULL,
+                        [SubmittedByEmail] nvarchar(256) NOT NULL,
+                        [ResortName] nvarchar(200) NOT NULL,
+                        [RoomId] nvarchar(100) NULL,
+                        [RoomName] nvarchar(200) NULL,
+                        [PackageId] nvarchar(100) NULL,
+                        [PackageName] nvarchar(200) NULL,
+                        [CheckInDate] date NOT NULL,
+                        [CheckInTime] nvarchar(max) NULL,
+                        [CheckOutDate] date NULL,
+                        [CheckOutTime] nvarchar(max) NULL,
+                        [Adults] int NOT NULL,
+                        [Children] int NOT NULL,
+                        [ChildrenUnder5] int NOT NULL,
+                        [Children5To12] int NOT NULL,
+                        [ExtraGuests13Plus] int NOT NULL,
+                        [GuestName] nvarchar(200) NOT NULL,
+                        [Email] nvarchar(256) NOT NULL,
+                        [Phone] nvarchar(50) NOT NULL,
+                        [WhatsAppNumber] nvarchar(50) NULL,
+                        [Pincode] nvarchar(20) NULL,
+                        [City] nvarchar(100) NULL,
+                        [State] nvarchar(100) NULL,
+                        [Country] nvarchar(100) NULL,
+                        [Address] nvarchar(1000) NULL,
+                        [SpecialRequests] nvarchar(2000) NULL,
+                        [PaymentMode] nvarchar(30) NOT NULL,
+                        [PaymentMethod] nvarchar(100) NOT NULL,
+                        [Status] nvarchar(30) NOT NULL,
+                        [PaymentStatus] nvarchar(30) NOT NULL,
+                        [Amount] decimal(18,2) NOT NULL,
+                        [Currency] nvarchar(3) NOT NULL,
+                        [RazorpayOrderId] nvarchar(100) NULL,
+                        [RazorpayPaymentId] nvarchar(100) NULL,
+                        [CreatedAtUtc] datetime2 NOT NULL,
+                        [CreatedBy] uniqueidentifier NULL,
+                        [UpdatedAtUtc] datetime2 NULL,
+                        [UpdatedBy] uniqueidentifier NULL,
+                        [IsDeleted] bit NOT NULL,
+                        CONSTRAINT [PK_Bookings] PRIMARY KEY ([Id])
+                    );
+                END
+                ELSE
+                BEGIN
+                    IF COL_LENGTH(N'dbo.Bookings', N'SourceDashboard') IS NULL
+                        ALTER TABLE [dbo].[Bookings] ADD [SourceDashboard] nvarchar(50) NOT NULL
+                            CONSTRAINT [DF_Bookings_SourceDashboard] DEFAULT N'legacy';
+                    IF COL_LENGTH(N'dbo.Bookings', N'SubmittedByName') IS NULL
+                        ALTER TABLE [dbo].[Bookings] ADD [SubmittedByName] nvarchar(200) NOT NULL
+                            CONSTRAINT [DF_Bookings_SubmittedByName] DEFAULT N'';
+                    IF COL_LENGTH(N'dbo.Bookings', N'SubmittedByEmail') IS NULL
+                        ALTER TABLE [dbo].[Bookings] ADD [SubmittedByEmail] nvarchar(256) NOT NULL
+                            CONSTRAINT [DF_Bookings_SubmittedByEmail] DEFAULT N'';
+                    IF COL_LENGTH(N'dbo.Bookings', N'Currency') IS NULL
+                        ALTER TABLE [dbo].[Bookings] ADD [Currency] nvarchar(3) NOT NULL
+                            CONSTRAINT [DF_Bookings_Currency] DEFAULT N'INR';
+                    IF COL_LENGTH(N'dbo.Bookings', N'RazorpayOrderId') IS NULL
+                        ALTER TABLE [dbo].[Bookings] ADD [RazorpayOrderId] nvarchar(100) NULL;
+                    IF COL_LENGTH(N'dbo.Bookings', N'RazorpayPaymentId') IS NULL
+                        ALTER TABLE [dbo].[Bookings] ADD [RazorpayPaymentId] nvarchar(100) NULL;
 
-            migrationBuilder.CreateIndex(
-                name: "IX_Bookings_BookingCode",
-                table: "Bookings",
-                column: "BookingCode",
-                unique: true);
+                    ALTER TABLE [dbo].[Bookings] ALTER COLUMN [RoomId] nvarchar(100) NULL;
+                    ALTER TABLE [dbo].[Bookings] ALTER COLUMN [RoomName] nvarchar(200) NULL;
+                    ALTER TABLE [dbo].[Bookings] ALTER COLUMN [PackageId] nvarchar(100) NULL;
+                    ALTER TABLE [dbo].[Bookings] ALTER COLUMN [PackageName] nvarchar(200) NULL;
+                    ALTER TABLE [dbo].[Bookings] ALTER COLUMN [CheckInTime] nvarchar(max) NULL;
+                    ALTER TABLE [dbo].[Bookings] ALTER COLUMN [CheckOutTime] nvarchar(max) NULL;
+                    ALTER TABLE [dbo].[Bookings] ALTER COLUMN [WhatsAppNumber] nvarchar(50) NULL;
+                    ALTER TABLE [dbo].[Bookings] ALTER COLUMN [Pincode] nvarchar(20) NULL;
+                    ALTER TABLE [dbo].[Bookings] ALTER COLUMN [City] nvarchar(100) NULL;
+                    ALTER TABLE [dbo].[Bookings] ALTER COLUMN [State] nvarchar(100) NULL;
+                    ALTER TABLE [dbo].[Bookings] ALTER COLUMN [Country] nvarchar(100) NULL;
+                    ALTER TABLE [dbo].[Bookings] ALTER COLUMN [Address] nvarchar(1000) NULL;
+                    ALTER TABLE [dbo].[Bookings] ALTER COLUMN [SpecialRequests] nvarchar(2000) NULL;
+                    ALTER TABLE [dbo].[Bookings] ALTER COLUMN [Amount] decimal(18,2) NOT NULL;
+                END;
+                """);
 
-            migrationBuilder.CreateIndex(
-                name: "IX_Bookings_Email_Phone",
-                table: "Bookings",
-                columns: new[] { "Email", "Phone" });
+            migrationBuilder.Sql(
+                """
+                UPDATE [dbo].[Bookings]
+                SET [SubmittedByName] = [GuestName], [SubmittedByEmail] = [Email]
+                WHERE [SourceDashboard] = N'legacy';
+                """);
 
-            migrationBuilder.CreateIndex(
-                name: "IX_Bookings_SourceDashboard",
-                table: "Bookings",
-                column: "SourceDashboard");
+            migrationBuilder.Sql(
+                """
+                IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE [name] = N'IX_Bookings_BookingCode' AND [object_id] = OBJECT_ID(N'dbo.Bookings'))
+                    CREATE UNIQUE INDEX [IX_Bookings_BookingCode] ON [dbo].[Bookings] ([BookingCode]);
+                IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE [name] = N'IX_Bookings_Email_Phone' AND [object_id] = OBJECT_ID(N'dbo.Bookings'))
+                    CREATE INDEX [IX_Bookings_Email_Phone] ON [dbo].[Bookings] ([Email], [Phone]);
+                IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE [name] = N'IX_Bookings_SourceDashboard' AND [object_id] = OBJECT_ID(N'dbo.Bookings'))
+                    CREATE INDEX [IX_Bookings_SourceDashboard] ON [dbo].[Bookings] ([SourceDashboard]);
+                """);
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.DropTable(
-                name: "Bookings");
+            // The table may predate this migration; retaining it avoids deleting existing bookings.
         }
     }
 }
