@@ -34,6 +34,7 @@ public class UsersController : ControllerBase
             Name = request.Name.Trim(),
             Email = request.Email.Trim(),
             Password = request.Password,
+            Role = string.IsNullOrWhiteSpace(request.Role) ? "SuperAdmin" : request.Role.Trim(),
             IsActive = request.IsActive,
         };
 
@@ -54,6 +55,10 @@ public class UsersController : ControllerBase
         {
             user.Password = request.Password;
         }
+        if (!string.IsNullOrWhiteSpace(request.Role))
+        {
+            user.Role = request.Role.Trim();
+        }
         user.IsActive = request.IsActive;
         user.UpdatedAtUtc = DateTime.UtcNow;
 
@@ -72,7 +77,29 @@ public class UsersController : ControllerBase
         await _db.SaveChangesAsync(ct);
         return NoContent();
     }
+
+    [HttpPost("login")]
+    public async Task<ActionResult<LoginResponse>> Login([FromBody] LoginRequest request, CancellationToken ct)
+    {
+        var email = request.Email.Trim().ToLowerInvariant();
+        var user = await _db.PlatformUsers
+            .FirstOrDefaultAsync(u => !u.IsDeleted && u.Email.ToLower() == email, ct);
+
+        if (user is null || user.Password != request.Password)
+        {
+            return Unauthorized(new { message = "Invalid email or password." });
+        }
+
+        if (!user.IsActive)
+        {
+            return Unauthorized(new { message = "Your account is inactive. Please contact an administrator." });
+        }
+
+        return Ok(new LoginResponse(user.Id, user.Name, user.Email, user.Role));
+    }
 }
 
-public record CreateUserRequest(string Name, string Email, string Password, bool IsActive = true);
-public record UpdateUserRequest(string Name, string Email, string? Password, bool IsActive);
+public record CreateUserRequest(string Name, string Email, string Password, string? Role = "SuperAdmin", bool IsActive = true);
+public record UpdateUserRequest(string Name, string Email, string? Password, string? Role, bool IsActive);
+public record LoginRequest(string Email, string Password);
+public record LoginResponse(Guid Id, string Name, string Email, string Role);

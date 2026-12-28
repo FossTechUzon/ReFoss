@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { INITIAL_MASTERS_STATE } from "./data/initialMastersData";
 import { GeographyMasterPage } from "./pages/GeographyMasterPage";
 import { RolesMasterPage } from "./pages/RolesMasterPage";
@@ -20,8 +20,245 @@ export interface MastersPageProps {
   activeTab: MasterTabId;
 }
 
+const RESORT_TYPES_API_URL = "/api/v1/resorttypes";
+
+const SIMPLE_MASTER_ENDPOINTS: Partial<Record<MasterTabId, { url: string; stateKey: keyof MastersState }>> = {
+  "resort-types": { url: "/api/v1/resorttypes", stateKey: "resortTypes" },
+  "payment-methods": { url: "/api/v1/paymentmethods", stateKey: "paymentMethods" },
+  "tenure": { url: "/api/v1/tenures", stateKey: "tenures" },
+  "food-types": { url: "/api/v1/foodtypes", stateKey: "foodTypes" },
+  "service-categories": { url: "/api/v1/servicecategories", stateKey: "serviceCategories" },
+  "departments": { url: "/api/v1/departments", stateKey: "departments" },
+};
+
 export function MastersPage({ activeTab }: MastersPageProps) {
   const [state, setState] = useState<MastersState>(INITIAL_MASTERS_STATE);
+  const [resortTypesLoading, setResortTypesLoading] = useState(false);
+  const [resortTypesError, setResortTypesError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const complexTabs: Record<string, { key: keyof MastersState; moduleKey: string }[]> = {
+      geography: [
+        { key: "countries", moduleKey: "countries" },
+        { key: "states", moduleKey: "states" },
+        { key: "cities", moduleKey: "cities" },
+        { key: "pincodes", moduleKey: "pincodes" },
+      ],
+      plans: [{ key: "plans", moduleKey: "plans" }],
+      roles: [{ key: "roles", moduleKey: "roles" }],
+      "tax-mapping": [{ key: "taxMappings", moduleKey: "tax-mappings" }],
+    };
+    const entries = complexTabs[activeTab];
+    if (!entries) return;
+    let cancelled = false;
+    async function loadComplex() {
+      for (const entry of entries) {
+        try {
+          const res = await fetch(`/api/v1/modules/${entry.moduleKey}`);
+          if (!res.ok) continue;
+          const data = await res.json();
+          if (!cancelled && Array.isArray(data) && data.length > 0) {
+            setState((prev) => ({ ...prev, [entry.key]: data }));
+          }
+        } catch {
+          // keep fallback
+        }
+      }
+    }
+    loadComplex();
+    return () => {
+      cancelled = true;
+    };
+  }, [activeTab]);
+
+  function syncModuleList<K extends keyof MastersState>(moduleKey: string, stateKey: K, next: MastersState[K]) {
+    setState((prev) => ({ ...prev, [stateKey]: next }));
+    fetch(`/api/v1/modules/${moduleKey}/sync`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(next),
+    }).catch(() => {});
+  }
+
+  useEffect(() => {
+    const config = SIMPLE_MASTER_ENDPOINTS[activeTab];
+    if (!config) return;
+    let cancelled = false;
+    async function loadTab() {
+      try {
+        setResortTypesLoading(true);
+        setResortTypesError(null);
+        const res = await fetch(config!.url);
+        if (!res.ok) {
+          throw new Error(`Failed to load data (${res.status})`);
+        }
+        const data = await res.json();
+        if (!cancelled) {
+          setState((prev) => ({ ...prev, [config!.stateKey]: data }));
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setResortTypesError(err instanceof Error ? err.message : "Failed to load data");
+        }
+      } finally {
+        if (!cancelled) {
+          setResortTypesLoading(false);
+        }
+      }
+    }
+    loadTab();
+    return () => {
+      cancelled = true;
+    };
+  }, [activeTab]);
+
+  async function saveSimpleMaster<T extends { id: string; isActive: boolean }>(
+    tab: MasterTabId,
+    draft: Omit<T, "id">,
+    editingItem: T | null
+  ) {
+    const config = SIMPLE_MASTER_ENDPOINTS[tab];
+    if (!config) return;
+    setResortTypesError(null);
+    const url = editingItem ? `${config.url}/${editingItem.id}` : config.url;
+    const method = editingItem ? "PUT" : "POST";
+    const res = await fetch(url, {
+      method,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(draft),
+    });
+    if (!res.ok) {
+      const msg = `Failed to save (${res.status})`;
+      setResortTypesError(msg);
+      throw new Error(msg);
+    }
+    const saved: T = await res.json();
+    setState((prev) => {
+      const list = prev[config.stateKey] as unknown as T[];
+      return {
+        ...prev,
+        [config.stateKey]: editingItem
+          ? list.map((r) => (r.id === saved.id ? saved : r))
+          : [saved, ...list],
+      };
+    });
+  }
+
+  async function toggleSimpleMasterStatus<T extends { id: string; isActive: boolean }>(
+    tab: MasterTabId,
+    item: T
+  ) {
+    const config = SIMPLE_MASTER_ENDPOINTS[tab];
+    if (!config) return;
+    setResortTypesError(null);
+    const { id: _id, ...rest } = item;
+    const res = await fetch(`${config.url}/${item.id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...rest, isActive: !item.isActive }),
+    });
+    if (!res.ok) {
+      setResortTypesError(`Failed to update status (${res.status})`);
+      return;
+    }
+    const updated: T = await res.json();
+    setState((prev) => {
+      const list = prev[config.stateKey] as unknown as T[];
+      return {
+        ...prev,
+        [config.stateKey]: list.map((r) => (r.id === updated.id ? updated : r)),
+      };
+    });
+  }
+
+  async function deleteSimpleMaster<T extends { id: string }>(tab: MasterTabId, item: T) {
+    const config = SIMPLE_MASTER_ENDPOINTS[tab];
+    if (!config) return;
+    setResortTypesError(null);
+    const res = await fetch(`${config.url}/${item.id}`, { method: "DELETE" });
+    if (!res.ok) {
+      setResortTypesError(`Failed to delete (${res.status})`);
+      return;
+    }
+    setState((prev) => {
+      const list = prev[config.stateKey] as unknown as T[];
+      return {
+        ...prev,
+        [config.stateKey]: list.filter((r) => r.id !== item.id),
+      };
+    });
+  }
+
+  async function handleSaveResortType(
+    draft: Omit<ResortType, "id">,
+    editingItem: ResortType | null
+  ) {
+    setResortTypesError(null);
+    const url = editingItem
+      ? `${RESORT_TYPES_API_URL}/${editingItem.id}`
+      : RESORT_TYPES_API_URL;
+    const method = editingItem ? "PUT" : "POST";
+    const res = await fetch(url, {
+      method,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: draft.name.trim(),
+        code: draft.code?.trim() ?? "",
+        description: draft.description?.trim() ?? "",
+        isActive: draft.isActive,
+      }),
+    });
+    if (!res.ok) {
+      const msg = `Failed to save resort type (${res.status})`;
+      setResortTypesError(msg);
+      throw new Error(msg);
+    }
+    const saved: ResortType = await res.json();
+    setState((prev) => ({
+      ...prev,
+      resortTypes: editingItem
+        ? prev.resortTypes.map((r) => (r.id === saved.id ? saved : r))
+        : [saved, ...prev.resortTypes],
+    }));
+  }
+
+  async function handleToggleResortTypeStatus(item: ResortType) {
+    setResortTypesError(null);
+    const res = await fetch(`${RESORT_TYPES_API_URL}/${item.id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: item.name,
+        code: item.code ?? "",
+        description: item.description ?? "",
+        isActive: !item.isActive,
+      }),
+    });
+    if (!res.ok) {
+      setResortTypesError(`Failed to update status (${res.status})`);
+      return;
+    }
+    const updated: ResortType = await res.json();
+    setState((prev) => ({
+      ...prev,
+      resortTypes: prev.resortTypes.map((r) => (r.id === updated.id ? updated : r)),
+    }));
+  }
+
+  async function handleDeleteResortType(item: ResortType) {
+    setResortTypesError(null);
+    const res = await fetch(`${RESORT_TYPES_API_URL}/${item.id}`, {
+      method: "DELETE",
+    });
+    if (!res.ok) {
+      setResortTypesError(`Failed to delete resort type (${res.status})`);
+      return;
+    }
+    setState((prev) => ({
+      ...prev,
+      resortTypes: prev.resortTypes.filter((r) => r.id !== item.id),
+    }));
+  }
 
   return (
     <div>
@@ -32,7 +269,11 @@ export function MastersPage({ activeTab }: MastersPageProps) {
           singularLabel="Resort Type"
           items={state.resortTypes}
           onChange={(resortTypes) => setState((prev) => ({ ...prev, resortTypes }))}
-          hideStatus
+          onSave={handleSaveResortType}
+          onToggleStatus={handleToggleResortTypeStatus}
+          onDelete={handleDeleteResortType}
+          loading={resortTypesLoading}
+          error={resortTypesError}
           searchKeys={["name", "description"]}
           createEmptyDraft={() => ({ name: "", code: "", description: "", isActive: true })}
           columns={[
@@ -52,6 +293,11 @@ export function MastersPage({ activeTab }: MastersPageProps) {
           singularLabel="Payment Method"
           items={state.paymentMethods}
           onChange={(paymentMethods) => setState((prev) => ({ ...prev, paymentMethods }))}
+          onSave={(draft, editing) => saveSimpleMaster("payment-methods", draft, editing)}
+          onToggleStatus={(item) => toggleSimpleMasterStatus("payment-methods", item)}
+          onDelete={(item) => deleteSimpleMaster("payment-methods", item)}
+          loading={resortTypesLoading}
+          error={resortTypesError}
           searchKeys={["name"]}
           createEmptyDraft={() => ({ name: "", code: "", isOnline: false, isActive: true })}
           columns={[
@@ -69,6 +315,11 @@ export function MastersPage({ activeTab }: MastersPageProps) {
           singularLabel="Tenure"
           items={state.tenures}
           onChange={(tenures) => setState((prev) => ({ ...prev, tenures }))}
+          onSave={(draft, editing) => saveSimpleMaster("tenure", draft, editing)}
+          onToggleStatus={(item) => toggleSimpleMasterStatus("tenure", item)}
+          onDelete={(item) => deleteSimpleMaster("tenure", item)}
+          loading={resortTypesLoading}
+          error={resortTypesError}
           searchKeys={["name"]}
           createEmptyDraft={() => ({ name: "", months: 1, isActive: true })}
           columns={[
@@ -88,6 +339,11 @@ export function MastersPage({ activeTab }: MastersPageProps) {
           singularLabel="Food Type"
           items={state.foodTypes}
           onChange={(foodTypes) => setState((prev) => ({ ...prev, foodTypes }))}
+          onSave={(draft, editing) => saveSimpleMaster("food-types", draft, editing)}
+          onToggleStatus={(item) => toggleSimpleMasterStatus("food-types", item)}
+          onDelete={(item) => deleteSimpleMaster("food-types", item)}
+          loading={resortTypesLoading}
+          error={resortTypesError}
           searchKeys={["name"]}
           createEmptyDraft={() => ({ name: "", code: "", isActive: true })}
           columns={[
@@ -105,6 +361,11 @@ export function MastersPage({ activeTab }: MastersPageProps) {
           singularLabel="Service Category"
           items={state.serviceCategories}
           onChange={(serviceCategories) => setState((prev) => ({ ...prev, serviceCategories }))}
+          onSave={(draft, editing) => saveSimpleMaster("service-categories", draft, editing)}
+          onToggleStatus={(item) => toggleSimpleMasterStatus("service-categories", item)}
+          onDelete={(item) => deleteSimpleMaster("service-categories", item)}
+          loading={resortTypesLoading}
+          error={resortTypesError}
           searchKeys={["name", "slug", "description"]}
           createEmptyDraft={() => ({ name: "", slug: "", description: "", isActive: true })}
           columns={[
@@ -126,10 +387,10 @@ export function MastersPage({ activeTab }: MastersPageProps) {
           states={state.states}
           cities={state.cities}
           pincodes={state.pincodes}
-          onCountriesChange={(countries) => setState((prev) => ({ ...prev, countries }))}
-          onStatesChange={(states) => setState((prev) => ({ ...prev, states }))}
-          onCitiesChange={(cities) => setState((prev) => ({ ...prev, cities }))}
-          onPincodesChange={(pincodes) => setState((prev) => ({ ...prev, pincodes }))}
+          onCountriesChange={(countries) => syncModuleList("countries", "countries", countries)}
+          onStatesChange={(states) => syncModuleList("states", "states", states)}
+          onCitiesChange={(cities) => syncModuleList("cities", "cities", cities)}
+          onPincodesChange={(pincodes) => syncModuleList("pincodes", "pincodes", pincodes)}
         />
       )}
 
@@ -137,7 +398,7 @@ export function MastersPage({ activeTab }: MastersPageProps) {
         <SubscriptionPlansPage
           plans={state.plans}
           billingCycles={state.tenures}
-          onChange={(plans) => setState((prev) => ({ ...prev, plans }))}
+          onChange={(plans) => syncModuleList("plans", "plans", plans)}
         />
       )}
 
@@ -145,7 +406,7 @@ export function MastersPage({ activeTab }: MastersPageProps) {
         <RolesMasterPage
           roles={state.roles}
           departments={state.departments}
-          onChange={(roles) => setState((prev) => ({ ...prev, roles }))}
+          onChange={(roles) => syncModuleList("roles", "roles", roles)}
         />
       )}
 
@@ -155,6 +416,11 @@ export function MastersPage({ activeTab }: MastersPageProps) {
           singularLabel="Department"
           items={state.departments}
           onChange={(departments) => setState((prev) => ({ ...prev, departments }))}
+          onSave={(draft, editing) => saveSimpleMaster("departments", draft, editing)}
+          onToggleStatus={(item) => toggleSimpleMasterStatus("departments", item)}
+          onDelete={(item) => deleteSimpleMaster("departments", item)}
+          loading={resortTypesLoading}
+          error={resortTypesError}
           searchKeys={["name", "description"]}
           createEmptyDraft={() => ({ name: "", code: "", description: "", isActive: true })}
           columns={[
@@ -172,7 +438,7 @@ export function MastersPage({ activeTab }: MastersPageProps) {
         <TaxMappingPage
           taxMappings={state.taxMappings}
           countries={state.countries}
-          onChange={(taxMappings) => setState((prev) => ({ ...prev, taxMappings }))}
+          onChange={(taxMappings) => syncModuleList("tax-mappings", "taxMappings", taxMappings)}
         />
       )}
     </div>

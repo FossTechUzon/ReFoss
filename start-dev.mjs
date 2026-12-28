@@ -32,11 +32,17 @@ function runProcess(name, command, args, colorCode) {
 }
 
 const api = runProcess("API", "dotnet", ["run", "--project", "backend/src/ReFoss.Api/ReFoss.Api.csproj"], "36");
-const web = runProcess("WEB", "npm", ["--prefix", "frontend", "run", "dev:super-admin"], "32");
+const web = runProcess("SUPER-ADMIN", "npm", ["--prefix", "frontend/apps/super-admin-web", "run", "dev"], "32");
+const adminWeb = runProcess("ADMIN", "npm", ["--prefix", "frontend/apps/admin-web", "run", "dev"], "33");
+const employeeWeb = runProcess("EMPLOYEE", "npm", ["--prefix", "frontend/apps/employee-web", "run", "dev"], "34");
+const customerWeb = runProcess("CUSTOMER", "npm", ["--prefix", "frontend/apps/customer-web", "run", "dev"], "35");
 
 function shutdown() {
   api.kill("SIGINT");
   web.kill("SIGINT");
+  adminWeb.kill("SIGINT");
+  employeeWeb.kill("SIGINT");
+  customerWeb.kill("SIGINT");
   process.exit(0);
 }
 

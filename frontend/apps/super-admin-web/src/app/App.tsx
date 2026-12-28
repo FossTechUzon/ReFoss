@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
 import {
+  CUSTOMER_SUB_NAV,
   getPagePath,
   MASTER_SUB_NAV,
   parsePagePath,
   SETTINGS_SUB_NAV,
   SUPER_ADMIN_NAV,
+  type CustomerTabId,
   type SettingsTabId,
   type SuperAdminSectionId,
 } from "./navigation";
@@ -18,34 +20,55 @@ import { BookingsPage } from "../features/bookings/BookingsPage";
 import { AuditLogsPage } from "../features/settings/AuditLogsPage";
 import { CompanyProfilePage } from "../features/settings/CompanyProfilePage";
 import { UsersPage } from "../features/settings/UsersPage";
-import { LoginPage } from "../features/auth/LoginPage";
+import { CustomerPage } from "../features/customer/CustomerPage";
+import { LoginPage, type AuthenticatedUser } from "../features/auth/LoginPage";
 import type { MasterTabId } from "../features/masters/types";
+
+const AUTH_STORAGE_KEY = "refoss.authenticatedUser";
+
+function loadAuthenticatedUser(): AuthenticatedUser | null {
+  try {
+    const storedUser = localStorage.getItem(AUTH_STORAGE_KEY);
+    if (!storedUser) return null;
+    const user = JSON.parse(storedUser) as AuthenticatedUser;
+    return user.id && user.email && user.role ? user : null;
+  } catch {
+    return null;
+  }
+}
 
 export function App() {
   const initialRoute = parsePagePath(window.location.pathname);
   const [activeId, setActiveId] = useState<SuperAdminSectionId>(initialRoute.sectionId);
   const [activeMasterTab, setActiveMasterTab] = useState<MasterTabId>(initialRoute.masterTabId);
   const [activeSettingsTab, setActiveSettingsTab] = useState<SettingsTabId>(initialRoute.settingsTabId);
+  const [activeCustomerTab, setActiveCustomerTab] = useState<CustomerTabId>(initialRoute.customerTabId);
   const [mastersOpen, setMastersOpen] = useState(true);
   const [settingsOpen, setSettingsOpen] = useState(initialRoute.sectionId === "settings");
+  const [customerOpen, setCustomerOpen] = useState(initialRoute.sectionId === "customer");
   const [openAddBranch, setOpenAddBranch] = useState(false);
   const [branchClientFilter, setBranchClientFilter] = useState<{ label: string; match: string } | null>(null);
-  const [showLogin, setShowLogin] = useState(window.location.pathname === "/login");
+  const [currentUser, setCurrentUser] = useState<AuthenticatedUser | null>(() => loadAuthenticatedUser());
+  const [showLogin, setShowLogin] = useState(() => loadAuthenticatedUser() === null);
 
   const navigate = (
     sectionId: SuperAdminSectionId,
     masterTabId?: MasterTabId,
-    settingsTabId?: SettingsTabId
+    settingsTabId?: SettingsTabId,
+    customerTabId?: CustomerTabId
   ) => {
     const nextMaster = masterTabId ?? activeMasterTab;
     const nextSettings = settingsTabId ?? activeSettingsTab;
+    const nextCustomer = customerTabId ?? activeCustomerTab;
     setActiveId(sectionId);
     if (masterTabId) setActiveMasterTab(masterTabId);
     if (settingsTabId) setActiveSettingsTab(settingsTabId);
+    if (customerTabId) setActiveCustomerTab(customerTabId);
     const nextPath = getPagePath(
       sectionId,
       sectionId === "masters" ? nextMaster : undefined,
-      sectionId === "settings" ? nextSettings : undefined
+      sectionId === "settings" ? nextSettings : undefined,
+      sectionId === "customer" ? nextCustomer : undefined
     );
     if (window.location.pathname !== nextPath) {
       window.history.pushState({}, "", nextPath);
@@ -62,7 +85,8 @@ export function App() {
     const normalizedPath = getPagePath(
       activeId,
       activeId === "masters" ? activeMasterTab : undefined,
-      activeId === "settings" ? activeSettingsTab : undefined
+      activeId === "settings" ? activeSettingsTab : undefined,
+      activeId === "customer" ? activeCustomerTab : undefined
     );
     if (window.location.pathname !== normalizedPath) {
       window.history.replaceState({}, "", normalizedPath);
@@ -78,20 +102,37 @@ export function App() {
       setActiveId(next.sectionId);
       setActiveMasterTab(next.masterTabId);
       setActiveSettingsTab(next.settingsTabId);
+      setActiveCustomerTab(next.customerTabId);
       if (next.sectionId === "masters") setMastersOpen(true);
       if (next.sectionId === "settings") setSettingsOpen(true);
+      if (next.sectionId === "customer") setCustomerOpen(true);
     };
 
     window.addEventListener("popstate", handlePopState);
     return () => window.removeEventListener("popstate", handlePopState);
-  }, [activeId, activeMasterTab, activeSettingsTab, showLogin]);
+  }, [activeId, activeMasterTab, activeSettingsTab, activeCustomerTab, showLogin]);
 
   if (showLogin) {
     return (
       <LoginPage
-        onLogin={() => {
+        onLogin={(user, rememberMe) => {
+          if (rememberMe) {
+            localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(user));
+          } else {
+            localStorage.removeItem(AUTH_STORAGE_KEY);
+          }
+          setCurrentUser(user);
           setShowLogin(false);
-          navigate("dashboard");
+          const role = (user.role || "").toLowerCase().replace(/\s+/g, "");
+          if (role === "customer") {
+            window.location.href = "http://localhost:5176";
+          } else if (role === "branchmanager" || role === "employee") {
+            window.location.href = "http://localhost:5175";
+          } else if (role === "resortadmin" || role === "admin") {
+            window.location.href = "http://localhost:5174";
+          } else {
+            navigate("dashboard");
+          }
         }}
       />
     );
@@ -100,6 +141,7 @@ export function App() {
   const activeItem = SUPER_ADMIN_NAV.find((item) => item.id === activeId)!;
   const activeMasterItem = MASTER_SUB_NAV.find((item) => item.id === activeMasterTab);
   const activeSettingsItem = SETTINGS_SUB_NAV.find((item) => item.id === activeSettingsTab);
+  const activeCustomerItem = CUSTOMER_SUB_NAV.find((item) => item.id === activeCustomerTab);
 
   return (
     <div className="layout">
@@ -139,6 +181,36 @@ export function App() {
                           className={`nav-subitem ${activeId === "masters" && activeMasterTab === sub.id ? "active" : ""
                             }`}
                           onClick={() => navigate("masters", sub.id)}
+                        >
+                          {sub.label}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            }
+
+            if (item.id === "customer") {
+              return (
+                <div key={item.id} className="nav-group">
+                  <button
+                    type="button"
+                    className={`nav-item nav-item-parent ${activeId === "customer" ? "active" : ""}`}
+                    onClick={() => setCustomerOpen((prev) => !prev)}
+                  >
+                    <span>{item.label}</span>
+                    <span className="nav-chevron">{customerOpen ? "▾" : "▸"}</span>
+                  </button>
+                  {customerOpen && (
+                    <div className="nav-sublist" role="group" aria-label="Customer sub menu">
+                      {CUSTOMER_SUB_NAV.map((sub) => (
+                        <button
+                          key={sub.id}
+                          type="button"
+                          className={`nav-subitem ${activeId === "customer" && activeCustomerTab === sub.id ? "active" : ""
+                            }`}
+                          onClick={() => navigate("customer", undefined, undefined, sub.id)}
                         >
                           {sub.label}
                         </button>
@@ -202,10 +274,18 @@ export function App() {
         </nav>
 
         <div style={{ marginTop: "auto", paddingTop: "12px", borderTop: "1px solid rgba(148, 163, 184, 0.2)" }}>
+          {currentUser && (
+            <div style={{ padding: "0 10px 8px", fontSize: "0.78rem", color: "#cbd5e1" }}>
+              <div style={{ fontWeight: 600, color: "#f8fafc" }}>{currentUser.name}</div>
+              <div>{currentUser.role}</div>
+            </div>
+          )}
           <button
             type="button"
             className="nav-item"
             onClick={() => {
+              localStorage.removeItem(AUTH_STORAGE_KEY);
+              setCurrentUser(null);
               setShowLogin(true);
               window.history.pushState({}, "", "/login");
             }}
@@ -228,7 +308,9 @@ export function App() {
               ? `${activeItem.label} / ${activeMasterItem.label}`
               : activeId === "settings" && activeSettingsItem
                 ? `${activeItem.label} / ${activeSettingsItem.label}`
-                : activeItem.label}
+                : activeId === "customer" && activeCustomerItem
+                  ? `${activeItem.label} / ${activeCustomerItem.label}`
+                  : activeItem.label}
           </h2>
           <p>{activeItem.description}</p>
         </header>
@@ -277,6 +359,11 @@ export function App() {
           ) : (
             <CompanyProfilePage />
           )
+        ) : activeId === "customer" ? (
+          <CustomerPage
+            activeTab={activeCustomerTab}
+            onNavigateToBooking={() => navigate("customer", undefined, undefined, "booking")}
+          />
         ) : (
           <section className="card">
             <p style={{ margin: 0 }}>

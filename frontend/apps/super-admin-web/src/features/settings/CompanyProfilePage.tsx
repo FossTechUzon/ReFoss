@@ -1,4 +1,5 @@
 import { useMemo, useState, type FormEvent } from "react";
+import { usePersistedList } from "../../hooks/usePersistedModule";
 import { DataTable, type Column } from "../../components/DataTable";
 import { Modal } from "../../components/Modal";
 import { StatusBadge } from "../../components/StatusBadge";
@@ -62,7 +63,7 @@ const EMPTY_PROFILE: Omit<CompanyProfile, "id"> = {
 };
 
 export function CompanyProfilePage() {
-  const [profiles, setProfiles] = useState<CompanyProfile[]>(INITIAL_PROFILES);
+  const [profiles, setProfiles] = usePersistedList<CompanyProfile>("company-profiles", INITIAL_PROFILES);
   const [search, setSearch] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<CompanyProfile | null>(null);
