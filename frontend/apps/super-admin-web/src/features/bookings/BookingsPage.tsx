@@ -1,10 +1,35 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { DataTable, type Column } from "../../components/DataTable";
 import { Modal } from "../../components/Modal";
 import { INITIAL_BRANCHES } from "../branches/initialBranchesData";
 import { INITIAL_MASTERS_STATE } from "../masters/data/initialMastersData";
-import { INITIAL_BOOKINGS } from "./initialBookingsData";
-import type { BookingRecord, BookingStatus, PaymentMode } from "./types";
+import type { AuthenticatedUser } from "../auth/LoginPage";
+import {
+  createBooking,
+  deleteBooking,
+  getBookings,
+  updateBooking,
+  type BookingInput,
+  type BookingRecord,
+  type BookingStatus,
+  type PaymentMode,
+} from "../../../../../packages/booking-api/src/index";
+
+type BookingDraft = Omit<
+  BookingRecord,
+  | "id"
+  | "createdAtUtc"
+  | "createdBy"
+  | "paymentStatus"
+  | "amount"
+  | "currency"
+  | "razorpayOrderId"
+  | "razorpayPaymentId"
+>;
+
+interface BookingsPageProps {
+  currentUser: AuthenticatedUser;
+}
 
 function formatDateDDMMYYYY(dateStr: string): string {
   if (!dateStr) return "—";
@@ -13,37 +38,71 @@ function formatDateDDMMYYYY(dateStr: string): string {
   return `${parts[2]}-${parts[1]}-${parts[0]}`;
 }
 
-export function BookingsPage() {
-  const [bookings, setBookings] = useState<BookingRecord[]>(INITIAL_BOOKINGS);
+export function BookingsPage({ currentUser }: BookingsPageProps) {
+  const [bookings, setBookings] = useState<BookingRecord[]>([]);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | BookingStatus>("all");
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<BookingRecord | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
 
   const resorts = Array.from(new Set(INITIAL_BRANCHES.map((b) => b.resortName)));
   const paymentMethods = INITIAL_MASTERS_STATE.paymentMethods.filter((pm) => pm.isActive);
 
-  const createEmptyDraft = (): Omit<BookingRecord, "id"> => ({
-    bookingCode: `BK-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`,
+  const createEmptyDraft = (): BookingDraft => ({
+    bookingCode: "",
+    sourceDashboard: "super-admin-bookings",
+    submittedByName: currentUser.name,
+    submittedByEmail: currentUser.email,
     resortName: resorts[0] ?? "Anchaviyo Resort",
+    roomId: null,
+    roomName: null,
+    packageId: null,
+    packageName: null,
     checkInDate: "",
+    checkInTime: null,
+    checkOutDate: null,
+    checkOutTime: null,
     adults: 2,
     children: 0,
+    childrenUnder5: 0,
+    children5To12: 0,
+    extraGuests13Plus: 0,
     guestName: "",
     email: "",
     phone: "",
-    whatsappNumber: "",
-    pincode: "",
-    city: "",
-    state: "",
-    country: "",
-    address: "",
+    whatsappNumber: null,
+    pincode: null,
+    city: null,
+    state: null,
+    country: null,
+    address: null,
+    specialRequests: null,
     paymentMode: "Online",
     paymentMethod: paymentMethods[0]?.name ?? "Cash",
     status: "Pending",
   });
 
-  const [draft, setDraft] = useState<Omit<BookingRecord, "id">>(createEmptyDraft);
+  const [draft, setDraft] = useState<BookingDraft>(createEmptyDraft);
+
+  useEffect(() => {
+    let cancelled = false;
+    getBookings()
+      .then((data) => {
+        if (!cancelled) setBookings(data);
+      })
+      .catch((loadError: unknown) => {
+        if (!cancelled) setError(loadError instanceof Error ? loadError.message : "Could not load bookings.");
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const filtered = bookings.filter((b) => {
     const matchesStatus = statusFilter === "all" || b.status === statusFilter;
@@ -54,34 +113,56 @@ export function BookingsPage() {
       b.guestName.toLowerCase().includes(q) ||
       b.email.toLowerCase().includes(q) ||
       b.phone.toLowerCase().includes(q) ||
-      b.whatsappNumber.toLowerCase().includes(q) ||
+      (b.whatsappNumber ?? "").toLowerCase().includes(q) ||
       b.resortName.toLowerCase().includes(q);
     return matchesStatus && matchesSearch;
   });
 
   function openCreate() {
+    setError("");
     setEditing(null);
     setDraft(createEmptyDraft());
     setModalOpen(true);
   }
 
   function openEdit(booking: BookingRecord) {
+    setError("");
     setEditing(booking);
-    const { id: _id, ...rest } = booking;
+    const {
+      id: _id,
+      createdAtUtc: _createdAtUtc,
+      createdBy: _createdBy,
+      paymentStatus: _paymentStatus,
+      amount: _amount,
+      currency: _currency,
+      razorpayOrderId: _razorpayOrderId,
+      razorpayPaymentId: _razorpayPaymentId,
+      ...rest
+    } = booking;
     setDraft(rest);
     setModalOpen(true);
   }
 
-  function handleSave(e: FormEvent) {
+  async function handleSave(e: FormEvent) {
     e.preventDefault();
-    if (editing) {
-      setBookings((prev) =>
-        prev.map((b) => (b.id === editing.id ? { ...draft, id: editing.id } : b))
+    setSaving(true);
+    setError("");
+    const input: BookingInput = { ...draft, createdByUserId: currentUser.id };
+    try {
+      const saved = editing
+        ? await updateBooking(editing.id, input)
+        : await createBooking(input);
+      setBookings((previous) =>
+        editing
+          ? previous.map((booking) => (booking.id === saved.id ? saved : booking))
+          : [saved, ...previous],
       );
-    } else {
-      setBookings((prev) => [{ ...draft, id: `bk-${Date.now()}` }, ...prev]);
+      setModalOpen(false);
+    } catch (saveError) {
+      setError(saveError instanceof Error ? saveError.message : "Could not save the booking.");
+    } finally {
+      setSaving(false);
     }
-    setModalOpen(false);
   }
 
   const columns: Column<BookingRecord>[] = [
@@ -99,6 +180,16 @@ export function BookingsPage() {
       key: "guestName",
       header: "Guest",
       render: (r) => <strong>{r.guestName}</strong>,
+    },
+    {
+      key: "sourceDashboard",
+      header: "Dashboard",
+      render: (r) => r.sourceDashboard,
+    },
+    {
+      key: "submittedByName",
+      header: "Entered By",
+      render: (r) => <span title={r.submittedByEmail}>{r.submittedByName}</span>,
     },
     {
       key: "whatsappNumber",
@@ -140,9 +231,27 @@ export function BookingsPage() {
           value={r.status}
           onChange={(e) => {
             const nextStatus = e.target.value as BookingStatus;
-            setBookings((prev) =>
-              prev.map((b) => (b.id === r.id ? { ...b, status: nextStatus } : b))
-            );
+            const { id: _id, ...rest } = r;
+            const {
+              createdAtUtc: _createdAtUtc,
+              createdBy: _createdBy,
+              paymentStatus: _paymentStatus,
+              amount: _amount,
+              currency: _currency,
+              razorpayOrderId: _razorpayOrderId,
+              razorpayPaymentId: _razorpayPaymentId,
+              ...input
+            } = rest;
+            setError("");
+            updateBooking(r.id, { ...input, status: nextStatus, createdByUserId: currentUser.id })
+              .then((saved) =>
+                setBookings((previous) =>
+                  previous.map((booking) => (booking.id === saved.id ? saved : booking)),
+                ),
+              )
+              .catch((updateError: unknown) => {
+                setError(updateError instanceof Error ? updateError.message : "Could not update booking status.");
+              });
           }}
         >
           <option value="Pending">Pending</option>
@@ -184,10 +293,18 @@ export function BookingsPage() {
       <DataTable
         columns={columns}
         rows={filtered}
-        emptyMessage="No bookings found."
+        emptyMessage={loading ? "Loading bookings..." : "No bookings found."}
         onEdit={openEdit}
-        onDelete={(row) => setBookings((prev) => prev.filter((b) => b.id !== row.id))}
+        onDelete={(row) => {
+          setError("");
+          deleteBooking(row.id)
+            .then(() => setBookings((previous) => previous.filter((booking) => booking.id !== row.id)))
+            .catch((deleteError: unknown) => {
+              setError(deleteError instanceof Error ? deleteError.message : "Could not delete the booking.");
+            });
+        }}
       />
+      {error && <p role="alert" style={{ color: "#b91c1c", margin: "12px 0 0" }}>{error}</p>}
 
       <Modal
         open={modalOpen}
@@ -196,6 +313,7 @@ export function BookingsPage() {
         onClose={() => setModalOpen(false)}
       >
         <form onSubmit={handleSave} className="form-grid">
+          {error && <p role="alert" style={{ color: "#b91c1c", gridColumn: "1 / -1", margin: 0 }}>{error}</p>}
           <div className="form-section">
             <div className="form-section-title">Visit Information</div>
             <div className="form-field">
@@ -295,7 +413,7 @@ export function BookingsPage() {
                 id="bk-whatsapp"
                 className="input"
                 placeholder="+91 ..."
-                value={draft.whatsappNumber}
+                value={draft.whatsappNumber ?? ""}
                 onChange={(e) => setDraft((p) => ({ ...p, whatsappNumber: e.target.value }))}
               />
             </div>
@@ -308,9 +426,9 @@ export function BookingsPage() {
               <input
                 id="bk-pincode"
                 className="input"
-                required
+                required={!editing}
                 placeholder="e.g. 400001"
-                value={draft.pincode}
+                value={draft.pincode ?? ""}
                 onChange={(e) => setDraft((p) => ({ ...p, pincode: e.target.value }))}
               />
             </div>
@@ -319,8 +437,8 @@ export function BookingsPage() {
               <input
                 id="bk-city"
                 className="input"
-                required
-                value={draft.city}
+                required={!editing}
+                value={draft.city ?? ""}
                 onChange={(e) => setDraft((p) => ({ ...p, city: e.target.value }))}
               />
             </div>
@@ -329,8 +447,8 @@ export function BookingsPage() {
               <input
                 id="bk-state"
                 className="input"
-                required
-                value={draft.state}
+                required={!editing}
+                value={draft.state ?? ""}
                 onChange={(e) => setDraft((p) => ({ ...p, state: e.target.value }))}
               />
             </div>
@@ -339,8 +457,8 @@ export function BookingsPage() {
               <input
                 id="bk-country"
                 className="input"
-                required
-                value={draft.country}
+                required={!editing}
+                value={draft.country ?? ""}
                 onChange={(e) => setDraft((p) => ({ ...p, country: e.target.value }))}
               />
             </div>
@@ -350,9 +468,9 @@ export function BookingsPage() {
                 id="bk-address"
                 className="textarea"
                 rows={2}
-                required
+                required={!editing}
                 placeholder="Street, landmark, area..."
-                value={draft.address}
+                value={draft.address ?? ""}
                 onChange={(e) => setDraft((p) => ({ ...p, address: e.target.value }))}
               />
             </div>
@@ -399,7 +517,7 @@ export function BookingsPage() {
             >
               ✕ Cancel
             </button>
-            <button type="submit" className="btn btn-save btn-md">
+            <button type="submit" className="btn btn-save btn-md" disabled={saving}>
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" /><polyline points="17 21 17 13 7 13 7 21" /><polyline points="7 3 7 8 15 8" /></svg> Save
             </button>
           </div>

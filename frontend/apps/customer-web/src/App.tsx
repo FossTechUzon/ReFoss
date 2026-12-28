@@ -1,4 +1,10 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
+import {
+  createBooking,
+  getCustomerBookings,
+  openBookingCheckout,
+  type BookingRecord,
+} from "../../../packages/booking-api/src/index";
 
 type CustomerTab = "home" | "rooms" | "dining-pool" | "book-now" | "my-bookings";
 
@@ -68,7 +74,16 @@ export function App() {
   const [guestName, setGuestName] = useState("");
   const [guestPhone, setGuestPhone] = useState("");
   const [guestEmail, setGuestEmail] = useState("");
+  const [lookupEmail, setLookupEmail] = useState("");
+  const [lookupPhone, setLookupPhone] = useState("");
+  const [myBookings, setMyBookings] = useState<BookingRecord[]>([]);
   const [confirmedRef, setConfirmedRef] = useState<string | null>(null);
+  const [bookingError, setBookingError] = useState("");
+  const [bookingComplete, setBookingComplete] = useState(false);
+  const [savingBooking, setSavingBooking] = useState(false);
+  const [loadingBookings, setLoadingBookings] = useState(false);
+  const [payingBookingId, setPayingBookingId] = useState<string | null>(null);
+  const [lookupError, setLookupError] = useState("");
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -102,9 +117,98 @@ export function App() {
     setTab("book-now");
   }
 
-  function handleBookingSubmit(e: FormEvent) {
+  async function handleBookingSubmit(e: FormEvent) {
     e.preventDefault();
-    setConfirmedRef(`REOSS-${Date.now().toString().slice(-6)}`);
+    setSavingBooking(true);
+    setBookingError("");
+    setBookingComplete(false);
+    try {
+      const booking = await createBooking({
+        sourceDashboard: "customer-web",
+        submittedByName: guestName,
+        submittedByEmail: guestEmail,
+        resortName: "Reoss Water Resort",
+        roomId: summary.room.id,
+        roomName: summary.room.name,
+        packageId: summary.pkg.id,
+        packageName: summary.pkg.label,
+        checkInDate,
+        checkInTime,
+        checkOutDate,
+        checkOutTime,
+        adults,
+        children: childrenUnder5 + children5To12,
+        childrenUnder5,
+        children5To12,
+        extraGuests13Plus,
+        guestName,
+        email: guestEmail,
+        phone: guestPhone,
+        whatsappNumber: "",
+        pincode: "",
+        city: "",
+        state: "",
+        country: "",
+        address: "",
+        specialRequests: "",
+        paymentMode: "Online",
+        paymentMethod: "Razorpay",
+        status: "Pending",
+      });
+      setConfirmedRef(booking.bookingCode);
+      setLookupEmail(guestEmail);
+      setLookupPhone(guestPhone);
+      setMyBookings((previous) => [booking, ...previous.filter((item) => item.id !== booking.id)]);
+      const paidBooking = await openBookingCheckout(booking, {
+        name: guestName,
+        email: guestEmail,
+        phone: guestPhone,
+      });
+      setMyBookings((previous) => previous.map((item) => item.id === paidBooking.id ? paidBooking : item));
+      setBookingComplete(true);
+    } catch (submitError) {
+      setBookingError(submitError instanceof Error ? submitError.message : "Could not save the booking.");
+    } finally {
+      setSavingBooking(false);
+    }
+  }
+
+  async function loadCustomerBookings(email: string, phone: string) {
+    setLoadingBookings(true);
+    setLookupError("");
+    try {
+      setMyBookings(await getCustomerBookings(email.trim(), phone.trim()));
+    } catch (loadError) {
+      setLookupError(loadError instanceof Error ? loadError.message : "Could not load your bookings.");
+    } finally {
+      setLoadingBookings(false);
+    }
+  }
+
+  async function handleBookingLookup(e: FormEvent) {
+    e.preventDefault();
+    await loadCustomerBookings(lookupEmail, lookupPhone);
+  }
+
+  async function handlePayBooking(booking: BookingRecord) {
+    setPayingBookingId(booking.id);
+    setLookupError("");
+    try {
+      const paidBooking = await openBookingCheckout(booking, {
+        name: booking.guestName,
+        email: booking.email,
+        phone: booking.phone,
+      });
+      setMyBookings((previous) =>
+        previous.map((item) => item.id === paidBooking.id ? paidBooking : item),
+      );
+      setConfirmedRef(paidBooking.bookingCode);
+      setBookingComplete(true);
+    } catch (paymentError) {
+      setLookupError(paymentError instanceof Error ? paymentError.message : "Could not start payment.");
+    } finally {
+      setPayingBookingId(null);
+    }
   }
 
   return (
@@ -128,7 +232,12 @@ export function App() {
             <button
               key={item.id}
               type="button"
-              onClick={() => setTab(item.id)}
+              onClick={() => {
+                setTab(item.id);
+                if (item.id === "my-bookings" && lookupEmail.trim() && lookupPhone.trim()) {
+                  void loadCustomerBookings(lookupEmail, lookupPhone);
+                }
+              }}
               className={`nav-btn ${tab === item.id ? "active" : ""}`}
             >
               {item.label}
@@ -283,8 +392,15 @@ export function App() {
               <h2 style={{ gridColumn: "1 / -1", margin: 0 }}>Book Your Stay at Reoss</h2>
               {confirmedRef && (
                 <div style={{ gridColumn: "1 / -1", padding: "12px", borderRadius: "8px", background: "#dcfce7", color: "#166534", fontWeight: 600 }}>
-                  Booking Confirmed! Reference: {confirmedRef}
+                  {bookingComplete
+                    ? `Booking paid and confirmed! Reference: ${confirmedRef}`
+                    : `Booking saved with payment pending. Reference: ${confirmedRef}. ${bookingError ? "Retry payment from My Bookings." : "Complete payment in the Razorpay checkout."}`}
                 </div>
+              )}
+              {bookingError && (
+                <p role="alert" style={{ gridColumn: "1 / -1", margin: 0, color: "#b91c1c" }}>
+                  {bookingError}
+                </p>
               )}
               <label style={{ display: "flex", flexDirection: "column", gap: "4px", fontSize: "0.85rem", fontWeight: 600 }}>
                 Room Category
@@ -350,9 +466,14 @@ export function App() {
                 <input type="email" required value={guestEmail} onChange={(e) => setGuestEmail(e.target.value)} style={{ height: "38px", padding: "0 10px", borderRadius: "6px", border: "1px solid #cbd5e1" }} />
               </label>
               <div style={{ gridColumn: "1 / -1", display: "flex", justifyContent: "flex-end" }}>
-                <button type="submit" style={{ padding: "10px 20px", borderRadius: "8px", border: 0, background: "#0369a1", color: "#fff", fontWeight: 700, cursor: "pointer" }}>
-                  Confirm Booking
+                <button type="submit" disabled={savingBooking || (!!confirmedRef && !bookingComplete)} style={{ padding: "10px 20px", borderRadius: "8px", border: 0, background: "#0369a1", color: "#fff", fontWeight: 700, cursor: savingBooking ? "wait" : "pointer" }}>
+                  {savingBooking ? "Saving booking..." : confirmedRef && !bookingComplete ? "Booking saved" : "Confirm Booking & Pay"}
                 </button>
+                {confirmedRef && !bookingComplete && (
+                  <button type="button" onClick={() => setTab("my-bookings")} style={{ marginLeft: "10px", padding: "10px 16px", borderRadius: "8px", border: "1px solid #0369a1", background: "#fff", color: "#0369a1", fontWeight: 700, cursor: "pointer" }}>
+                    View / Pay from My Bookings
+                  </button>
+                )}
               </div>
             </form>
 
@@ -379,9 +500,44 @@ export function App() {
         {tab === "my-bookings" && (
           <section style={{ background: "#fff", padding: "24px", borderRadius: "12px", border: "1px solid #e2e8f0" }}>
             <h2 style={{ marginTop: 0 }}>My Bookings</h2>
-            <p style={{ color: "#475569" }}>
-              {confirmedRef ? `Latest booking reference: ${confirmedRef}` : "No bookings yet. Click Book Now to reserve your stay at Reoss Water Resort."}
-            </p>
+            <form onSubmit={handleBookingLookup} style={{ display: "flex", flexWrap: "wrap", gap: "12px", alignItems: "end", marginBottom: "18px" }}>
+              <label style={{ display: "flex", flexDirection: "column", gap: "4px", fontSize: "0.85rem", fontWeight: 600 }}>
+                Booking email
+                <input type="email" required value={lookupEmail} onChange={(e) => setLookupEmail(e.target.value)} style={{ height: "38px", padding: "0 10px", borderRadius: "6px", border: "1px solid #cbd5e1" }} />
+              </label>
+              <label style={{ display: "flex", flexDirection: "column", gap: "4px", fontSize: "0.85rem", fontWeight: 600 }}>
+                Phone number
+                <input type="tel" required value={lookupPhone} onChange={(e) => setLookupPhone(e.target.value)} style={{ height: "38px", padding: "0 10px", borderRadius: "6px", border: "1px solid #cbd5e1" }} />
+              </label>
+              <button type="submit" disabled={loadingBookings} style={{ height: "38px", padding: "0 16px", borderRadius: "8px", border: 0, background: "#0369a1", color: "#fff", fontWeight: 700, cursor: loadingBookings ? "wait" : "pointer" }}>
+                {loadingBookings ? "Loading..." : "Find Bookings"}
+              </button>
+            </form>
+            {lookupError && <p role="alert" style={{ color: "#b91c1c" }}>{lookupError}</p>}
+            {myBookings.length === 0 ? (
+              <p style={{ color: "#475569" }}>No bookings found. Use the same email and phone number you entered when booking.</p>
+            ) : (
+              <div style={{ display: "grid", gap: "12px" }}>
+                {myBookings.map((booking) => (
+                  <article key={booking.id} style={{ padding: "16px", border: "1px solid #e2e8f0", borderRadius: "8px" }}>
+                    <strong>{booking.bookingCode}</strong>
+                    <div>{booking.roomName || booking.resortName} · {booking.packageName || "Stay"}</div>
+                    <div>Check-in: {booking.checkInDate} · {booking.status}</div>
+                    <div>Payment: {booking.paymentStatus} · ₹{booking.amount.toLocaleString("en-IN")}</div>
+                    {booking.paymentStatus !== "Paid" && (
+                      <button
+                        type="button"
+                        disabled={payingBookingId === booking.id}
+                        onClick={() => void handlePayBooking(booking)}
+                        style={{ marginTop: "10px", padding: "8px 14px", borderRadius: "8px", border: 0, background: "#0369a1", color: "#fff", fontWeight: 700, cursor: payingBookingId === booking.id ? "wait" : "pointer" }}
+                      >
+                        {payingBookingId === booking.id ? "Opening checkout..." : "Pay now"}
+                      </button>
+                    )}
+                  </article>
+                ))}
+              </div>
+            )}
           </section>
         )}
       </main>

@@ -347,8 +347,8 @@ export function App() {
             }}
             onClearClientFilter={() => setBranchClientFilter(null)}
           />
-        ) : activeId === "bookings" ? (
-          <BookingsPage />
+        ) : activeId === "bookings" && currentUser ? (
+          <BookingsPage currentUser={currentUser} />
         ) : activeId === "plans" ? (
           <MastersPage activeTab="plans" />
         ) : activeId === "settings" ? (
@@ -362,6 +362,7 @@ export function App() {
         ) : activeId === "customer" ? (
           <CustomerPage
             activeTab={activeCustomerTab}
+            currentUser={currentUser}
             onNavigateToBooking={() => navigate("customer", undefined, undefined, "booking")}
           />
         ) : (

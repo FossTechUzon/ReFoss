@@ -17,6 +17,7 @@ public class AppDbContext : DbContext
     public DbSet<ServiceCategory> ServiceCategories => Set<ServiceCategory>();
     public DbSet<Department> Departments => Set<Department>();
     public DbSet<ModuleRecord> ModuleRecords => Set<ModuleRecord>();
+    public DbSet<Booking> Bookings => Set<Booking>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -79,6 +80,41 @@ public class AppDbContext : DbContext
             entity.HasKey(m => m.Id);
             entity.Property(m => m.ModuleKey).HasMaxLength(100).IsRequired();
             entity.HasIndex(m => m.ModuleKey);
+        });
+
+        modelBuilder.Entity<Booking>(entity =>
+        {
+            entity.HasKey(b => b.Id);
+            entity.Property(b => b.BookingCode).HasMaxLength(50).IsRequired();
+            entity.HasIndex(b => b.BookingCode).IsUnique();
+            entity.Property(b => b.SourceDashboard).HasMaxLength(50).IsRequired();
+            entity.Property(b => b.SubmittedByName).HasMaxLength(200).IsRequired();
+            entity.Property(b => b.SubmittedByEmail).HasMaxLength(256).IsRequired();
+            entity.Property(b => b.ResortName).HasMaxLength(200).IsRequired();
+            entity.Property(b => b.RoomId).HasMaxLength(100);
+            entity.Property(b => b.RoomName).HasMaxLength(200);
+            entity.Property(b => b.PackageId).HasMaxLength(100);
+            entity.Property(b => b.PackageName).HasMaxLength(200);
+            entity.Property(b => b.GuestName).HasMaxLength(200).IsRequired();
+            entity.Property(b => b.Email).HasMaxLength(256).IsRequired();
+            entity.Property(b => b.Phone).HasMaxLength(50).IsRequired();
+            entity.Property(b => b.WhatsAppNumber).HasMaxLength(50);
+            entity.Property(b => b.Pincode).HasMaxLength(20);
+            entity.Property(b => b.City).HasMaxLength(100);
+            entity.Property(b => b.State).HasMaxLength(100);
+            entity.Property(b => b.Country).HasMaxLength(100);
+            entity.Property(b => b.Address).HasMaxLength(1000);
+            entity.Property(b => b.SpecialRequests).HasMaxLength(2000);
+            entity.Property(b => b.PaymentMode).HasMaxLength(30).IsRequired();
+            entity.Property(b => b.PaymentMethod).HasMaxLength(50).IsRequired();
+            entity.Property(b => b.Status).HasMaxLength(30).IsRequired();
+            entity.Property(b => b.PaymentStatus).HasMaxLength(30).IsRequired();
+            entity.Property(b => b.Amount).HasColumnType("decimal(18,2)");
+            entity.Property(b => b.Currency).HasMaxLength(3).IsRequired();
+            entity.Property(b => b.RazorpayOrderId).HasMaxLength(100);
+            entity.Property(b => b.RazorpayPaymentId).HasMaxLength(100);
+            entity.HasIndex(b => new { b.Email, b.Phone });
+            entity.HasIndex(b => b.SourceDashboard);
         });
     }
 }

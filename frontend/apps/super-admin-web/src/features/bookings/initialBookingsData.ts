@@ -1,6 +1,27 @@
-import type { BookingRecord } from "./types";
+import type { BookingStatus, PaymentMode } from "./types";
 
-export const INITIAL_BOOKINGS: BookingRecord[] = [
+interface InitialBookingRecord {
+  id: string;
+  bookingCode: string;
+  resortName: string;
+  checkInDate: string;
+  adults: number;
+  children: number;
+  guestName: string;
+  email: string;
+  phone: string;
+  whatsappNumber: string;
+  pincode: string;
+  city: string;
+  state: string;
+  country: string;
+  address: string;
+  paymentMode: PaymentMode;
+  paymentMethod: string;
+  status: BookingStatus;
+}
+
+export const INITIAL_BOOKINGS: InitialBookingRecord[] = [
   {
     id: "bk-1",
     bookingCode: "BK-2026-1001",

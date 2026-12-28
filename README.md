@@ -30,3 +30,15 @@ Monorepo for **ReFoss**: a multi-tenant Resort Management SaaS platform supporti
 4. **Phase 4 – Wallet & Food:** Guest-linked wallets, included food entitlements, paid food orders, ledger.
 5. **Phase 5 – POS & Hardware:** Web POS, Windows POS, RFID readers, barcode scanners, gates, printers.
 6. **Phase 6 – Reports & Advanced:** Analytics, notifications, inventory, attendance, audit logs.
+
+## Booking persistence and payments
+
+Booking entries from the super-admin and customer portals are stored in the SQL Server `Bookings` table. Each row records its source dashboard and submitter; customer dashboard entries use the contact name and email entered with the booking, while super-admin entries record the logged-in admin.
+
+Apply the EF Core migration before using the booking pages:
+
+```powershell
+dotnet ef database update --project backend\src\ReFoss.Infrastructure\ReFoss.Infrastructure.csproj --startup-project backend\src\ReFoss.Api\ReFoss.Api.csproj
+```
+
+Customer checkout uses Razorpay Checkout. Configure the API's `Razorpay:KeyId` and `Razorpay:KeySecret` settings (for example, with `Razorpay__KeyId` and `Razorpay__KeySecret` environment variables); keep the secret on the API and never in frontend configuration. The booking is saved before checkout starts, and its payment remains pending if checkout is cancelled or cannot be opened.

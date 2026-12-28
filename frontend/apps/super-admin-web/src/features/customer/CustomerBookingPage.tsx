@@ -1,7 +1,14 @@
 import { useMemo, useState, type FormEvent } from "react";
+import type { AuthenticatedUser } from "../auth/LoginPage";
+import {
+  createBooking,
+  openBookingCheckout,
+  type BookingRecord,
+} from "../../../../../packages/booking-api/src/index";
 
 interface CustomerBookingPageProps {
   initialRoomId?: string;
+  currentUser: AuthenticatedUser | null;
 }
 
 const ROOM_OPTIONS = [
@@ -15,7 +22,7 @@ const PACKAGES = [
   { id: "summer", label: "Seasonal Advance Offer (10% Off)", multiplier: 0.9 },
 ];
 
-export function CustomerBookingPage({ initialRoomId }: CustomerBookingPageProps) {
+export function CustomerBookingPage({ initialRoomId, currentUser }: CustomerBookingPageProps) {
   const [roomId, setRoomId] = useState(initialRoomId || "poolside-deluxe");
   const [packageId, setPackageId] = useState("weekday");
   const [checkInDate, setCheckInDate] = useState("");
@@ -31,6 +38,10 @@ export function CustomerBookingPage({ initialRoomId }: CustomerBookingPageProps)
   const [guestEmail, setGuestEmail] = useState("");
   const [specialRequests, setSpecialRequests] = useState("");
   const [confirmedRef, setConfirmedRef] = useState<string | null>(null);
+  const [savedBooking, setSavedBooking] = useState<BookingRecord | null>(null);
+  const [bookingError, setBookingError] = useState("");
+  const [paymentComplete, setPaymentComplete] = useState(false);
+  const [saving, setSaving] = useState(false);
 
   const summary = useMemo(() => {
     const room = ROOM_OPTIONS.find((r) => r.id === roomId) ?? ROOM_OPTIONS[0];
@@ -53,9 +64,78 @@ export function CustomerBookingPage({ initialRoomId }: CustomerBookingPageProps)
     return { room, pkg, nights, roomSubtotal, extraChildCost, extraAdultCost, subtotal, cgst, sgst, total };
   }, [roomId, packageId, checkInDate, checkOutDate, children5To12, extraGuests13Plus]);
 
-  function handleSubmit(e: FormEvent) {
+  async function handleSubmit(e: FormEvent) {
     e.preventDefault();
-    setConfirmedRef(`REOSS-${Date.now().toString().slice(-6)}`);
+    setSaving(true);
+    setBookingError("");
+    setConfirmedRef(null);
+    setPaymentComplete(false);
+    setSavedBooking(null);
+    try {
+      const savedBooking = await createBooking({
+        sourceDashboard: "super-admin-customer",
+        createdByUserId: currentUser?.id,
+        submittedByName: currentUser?.name ?? guestName,
+        submittedByEmail: currentUser?.email ?? guestEmail,
+        resortName: "Reoss Water Resort",
+        roomId: summary.room.id,
+        roomName: summary.room.name,
+        packageId: summary.pkg.id,
+        packageName: summary.pkg.label,
+        checkInDate,
+        checkInTime,
+        checkOutDate,
+        checkOutTime,
+        adults,
+        children: childrenUnder5 + children5To12,
+        childrenUnder5,
+        children5To12,
+        extraGuests13Plus,
+        guestName,
+        email: guestEmail,
+        phone: guestPhone,
+        whatsappNumber: "",
+        pincode: "",
+        city: "",
+        state: "",
+        country: "",
+        address: "",
+        specialRequests,
+        paymentMode: "Online",
+        paymentMethod: "Razorpay",
+        status: "Pending",
+      });
+      setSavedBooking(savedBooking);
+      setConfirmedRef(savedBooking.bookingCode);
+      await openBookingCheckout(savedBooking, {
+        name: savedBooking.guestName,
+        email: savedBooking.email,
+        phone: savedBooking.phone,
+      });
+      setPaymentComplete(true);
+    } catch (submitError) {
+      setBookingError(submitError instanceof Error ? submitError.message : "Could not save the booking.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleRetryPayment() {
+    if (!savedBooking) return;
+    setSaving(true);
+    setBookingError("");
+    try {
+      await openBookingCheckout(savedBooking, {
+        name: savedBooking.guestName,
+        email: savedBooking.email,
+        phone: savedBooking.phone,
+      });
+      setPaymentComplete(true);
+    } catch (paymentError) {
+      setBookingError(paymentError instanceof Error ? paymentError.message : "Could not start payment.");
+    } finally {
+      setSaving(false);
+    }
   }
 
   return (
@@ -75,8 +155,20 @@ export function CustomerBookingPage({ initialRoomId }: CustomerBookingPageProps)
               fontWeight: 600,
             }}
           >
-            Booking Request Confirmed! Reference: {confirmedRef}
+            {paymentComplete
+              ? `Booking paid and confirmed. Reference: ${confirmedRef}`
+              : `Booking saved. Reference: ${confirmedRef}. Complete payment in the Razorpay checkout.`}
           </div>
+        )}
+        {bookingError && (
+          <p role="alert" style={{ gridColumn: "1 / -1", margin: 0, color: "#b91c1c" }}>
+            {bookingError}
+          </p>
+        )}
+        {savedBooking && !paymentComplete && (
+          <button type="button" className="btn btn-create" onClick={() => void handleRetryPayment()} disabled={saving}>
+            {saving ? "Opening checkout..." : "Retry Payment"}
+          </button>
         )}
 
         <div className="form-field">
@@ -165,7 +257,9 @@ export function CustomerBookingPage({ initialRoomId }: CustomerBookingPageProps)
         </div>
 
         <div className="modal-footer">
-          <button type="submit" className="btn btn-save btn-md">Confirm Booking</button>
+          <button type="submit" className="btn btn-save btn-md" disabled={saving || (!!savedBooking && !paymentComplete)}>
+            {saving ? "Saving booking..." : "Confirm Booking & Pay"}
+          </button>
         </div>
       </form>
 
