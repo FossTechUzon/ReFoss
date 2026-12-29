@@ -244,9 +244,107 @@ public class BookingsController : ControllerBase
         booking.PaymentStatus = "Paid";
         booking.Status = "Confirmed";
         booking.UpdatedAtUtc = DateTime.UtcNow;
+
+        var existingInvoice = await _db.BookingInvoices
+            .FirstOrDefaultAsync(i => i.BookingId == booking.Id && !i.IsDeleted, ct);
+        if (existingInvoice is null)
+        {
+            _db.BookingInvoices.Add(CreateInvoiceFromBooking(booking));
+        }
+
         await _db.SaveChangesAsync(ct);
         return Ok(booking);
     }
+
+    [HttpGet("invoices")]
+    public async Task<ActionResult<IEnumerable<BookingInvoice>>> GetAllInvoices(CancellationToken ct)
+    {
+        var invoices = await _db.BookingInvoices
+            .AsNoTracking()
+            .Where(i => !i.IsDeleted)
+            .OrderByDescending(i => i.PaidAtUtc)
+            .ToListAsync(ct);
+        return Ok(invoices);
+    }
+
+    [HttpGet("{id:guid}/payment/receipt")]
+    public async Task<IActionResult> GetPaymentReceipt(Guid id, CancellationToken ct)
+    {
+        var booking = await _db.Bookings
+            .AsNoTracking()
+            .FirstOrDefaultAsync(b => b.Id == id && !b.IsDeleted, ct);
+        if (booking is null) return NotFound();
+
+        if (booking.PaymentStatus != "Paid" || string.IsNullOrWhiteSpace(booking.RazorpayPaymentId))
+        {
+            return Conflict(new { message = "Receipt is available only after payment is verified." });
+        }
+
+        var invoice = await _db.BookingInvoices
+            .FirstOrDefaultAsync(i => i.BookingId == booking.Id && !i.IsDeleted, ct);
+        if (invoice is null)
+        {
+            invoice = CreateInvoiceFromBooking(booking);
+            _db.BookingInvoices.Add(invoice);
+            await _db.SaveChangesAsync(ct);
+        }
+
+        return Ok(new RazorpayReceiptResponse(
+            ReceiptNumber: invoice.ReceiptNumber,
+            BookingId: invoice.BookingId,
+            BookingCode: invoice.BookingCode,
+            RazorpayOrderId: invoice.RazorpayOrderId,
+            RazorpayPaymentId: invoice.RazorpayPaymentId,
+            PaymentMode: invoice.PaymentMode,
+            PaymentMethod: invoice.PaymentMethod,
+            PaymentStatus: invoice.PaymentStatus,
+            BookingStatus: booking.Status,
+            Amount: invoice.Amount,
+            Currency: invoice.Currency,
+            PaidAtUtc: invoice.PaidAtUtc,
+            GuestName: invoice.GuestName,
+            Email: invoice.Email,
+            Phone: invoice.Phone,
+            ResortName: invoice.ResortName,
+            RoomName: invoice.RoomName,
+            PackageName: invoice.PackageName,
+            CheckInDate: invoice.CheckInDate,
+            CheckOutDate: invoice.CheckOutDate,
+            Adults: invoice.Adults,
+            Children: invoice.Children,
+            GeneratedAtUtc: invoice.CreatedAtUtc));
+    }
+
+    private static BookingInvoice CreateInvoiceFromBooking(Booking booking) => new()
+    {
+        InvoiceNumber = $"INV-{booking.BookingCode}",
+        ReceiptNumber = $"RCPT-{booking.BookingCode}",
+        BookingId = booking.Id,
+        BookingCode = booking.BookingCode,
+        RazorpayOrderId = booking.RazorpayOrderId ?? string.Empty,
+        RazorpayPaymentId = booking.RazorpayPaymentId ?? string.Empty,
+        PaymentMode = booking.PaymentMode,
+        PaymentMethod = booking.PaymentMethod,
+        PaymentStatus = booking.PaymentStatus,
+        Amount = booking.Amount,
+        Currency = booking.Currency,
+        PaidAtUtc = booking.UpdatedAtUtc ?? DateTime.UtcNow,
+        IssuedAtUtc = booking.UpdatedAtUtc ?? DateTime.UtcNow,
+        PaymentTransactionId = booking.RazorpayPaymentId ?? string.Empty,
+        CustomerName = booking.GuestName,
+        CustomerEmail = booking.Email,
+        CustomerPhone = booking.Phone,
+        GuestName = booking.GuestName,
+        Email = booking.Email,
+        Phone = booking.Phone,
+        ResortName = booking.ResortName,
+        RoomName = booking.RoomName,
+        PackageName = booking.PackageName,
+        CheckInDate = booking.CheckInDate,
+        CheckOutDate = booking.CheckOutDate,
+        Adults = booking.Adults,
+        Children = booking.Children,
+    };
 
     private static string? ValidateRequest(BookingRequest request)
     {
@@ -352,3 +450,28 @@ public sealed record RazorpayVerificationRequest(
     string RazorpayPaymentId,
     string RazorpayOrderId,
     string RazorpaySignature);
+
+public sealed record RazorpayReceiptResponse(
+    string ReceiptNumber,
+    Guid BookingId,
+    string BookingCode,
+    string RazorpayOrderId,
+    string RazorpayPaymentId,
+    string PaymentMode,
+    string PaymentMethod,
+    string PaymentStatus,
+    string BookingStatus,
+    decimal Amount,
+    string Currency,
+    DateTime PaidAtUtc,
+    string GuestName,
+    string Email,
+    string Phone,
+    string ResortName,
+    string? RoomName,
+    string? PackageName,
+    DateOnly CheckInDate,
+    DateOnly? CheckOutDate,
+    int Adults,
+    int Children,
+    DateTime GeneratedAtUtc);

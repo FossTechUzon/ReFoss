@@ -209,3 +209,33 @@ export async function openBookingCheckout(
     checkout.open();
   });
 }
+
+export interface PaymentReceipt {
+  receiptNumber: string;
+  bookingId: string;
+  bookingCode: string;
+  razorpayOrderId: string;
+  razorpayPaymentId: string;
+  paymentMode: string;
+  paymentMethod: string;
+  paymentStatus: string;
+  bookingStatus: string;
+  amount: number;
+  currency: string;
+  paidAtUtc: string;
+  guestName: string;
+  email: string;
+  phone: string;
+  resortName: string;
+  roomName: string | null;
+  packageName: string | null;
+  checkInDate: string;
+  checkOutDate: string | null;
+  adults: number;
+  children: number;
+  generatedAtUtc: string;
+}
+
+export async function getBookingReceipt(bookingId: string): Promise<PaymentReceipt> {
+  return request<PaymentReceipt>(`/api/v1/bookings/${bookingId}/payment/receipt`);
+}

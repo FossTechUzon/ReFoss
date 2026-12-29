@@ -1,33 +1,14 @@
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import {
   createBooking,
+  getBookingReceipt,
   getCustomerBookings,
   openBookingCheckout,
   type BookingRecord,
+  type PaymentReceipt,
 } from "../../../packages/booking-api/src/index";
 
-type CustomerTab = "home" | "rooms" | "dining-pool" | "book-now" | "my-bookings";
-
-const HERO_SLIDES = [
-  {
-    title: "Splash, Dine & Unwind at Reoss",
-    subtitle: "Infinity swimming pools, wave pools, and cabanas surrounded by lush greenery.",
-    badge: "Reoss • Water Resort & Family Getaway",
-    image: "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=1400&q=80",
-  },
-  {
-    title: "Thrilling Water Slides & Wave Pool",
-    subtitle: "Multi-lane aqua slides, lazy river, and kids splash zone for unforgettable weekends.",
-    badge: "Unlimited Water Park Access",
-    image: "https://images.unsplash.com/photo-1576013551627-0cc20b96c2a7?auto=format&fit=crop&w=1400&q=80",
-  },
-  {
-    title: "Poolside Rooms & All-Inclusive Dining",
-    subtitle: "Spacious AC suites with breakfast, lunch, evening high tea, and dinner included.",
-    badge: "Stay & Dine Packages",
-    image: "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1400&q=80",
-  },
-];
+type CustomerView = "landing" | "book-now" | "my-bookings";
 
 const ROOMS = [
   {
@@ -37,7 +18,6 @@ const ROOMS = [
     size: "420 sq. ft.",
     view: "Direct Poolside & Garden View",
     price: 5500,
-    image: "https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=900&q=80",
     features: ["Air Conditioning", "Unlimited Swimming Pool & Slides", "All-Inclusive Buffet Meals", "Private Balcony"],
   },
   {
@@ -47,20 +27,66 @@ const ROOMS = [
     size: "680 sq. ft.",
     view: "Lagoon & Wave Pool View",
     price: 8500,
-    image: "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=900&q=80",
     features: ["2 King Beds + Living Area", "Priority Water Park Access", "All-Inclusive Dining & High Tea", "Private Plunge Deck"],
   },
 ];
 
 const PACKAGES = [
-  { id: "weekday", label: "Weekday All-Inclusive Stay (Pool + Meals)", multiplier: 1 },
-  { id: "weekend", label: "Weekend Splash Getaway", multiplier: 1.15 },
-  { id: "offer", label: "Splash & Stay Advance Offer (10% Off)", multiplier: 0.9 },
+  {
+    id: "weekday",
+    name: "Day Out Escape",
+    label: "Weekday All-Inclusive Stay (Pool + Meals)",
+    tag: "Lunch Included",
+    price: "₹5,500",
+    unit: "/ night",
+    multiplier: 1,
+    description: "Full access to the wave pool, water slides, rain dance, lawn games, and buffet dining.",
+    gradient: "linear-gradient(135deg, #0f4c5c, #2a8c98)",
+  },
+  {
+    id: "weekend",
+    name: "Premium Family Package",
+    label: "Weekend Splash Getaway",
+    tag: "Lunch + Paid Food Wallet",
+    price: "₹6,325",
+    unit: "/ night",
+    multiplier: 1.15,
+    description: "Priority park entry, cabana seating, unlimited slides, buffet lunch, and evening high-tea.",
+    gradient: "linear-gradient(135deg, #1b4332, #40916c)",
+  },
+  {
+    id: "offer",
+    name: "Weekend Resort Stay",
+    label: "Splash & Stay Advance Offer (10% Off)",
+    tag: "All Meals Included",
+    price: "₹4,950",
+    unit: "/ night",
+    multiplier: 0.9,
+    description: "Serene garden cottage stay with breakfast, buffet lunch, sunset poolside dinner, and park access.",
+    gradient: "linear-gradient(135deg, #5f4324, #b88a44)",
+  },
+];
+
+const AMENITIES = [
+  { title: "Wave Pool & Slides", desc: "Family-friendly pools, thrilling rides, and dedicated kids splash zone." },
+  { title: "Garden Cottages", desc: "Spacious air-conditioned stays surrounded by lush coastal greenery." },
+  { title: "RFID Cashless Wristbands", desc: "Tap once for park entry, included meals, and wallet food purchases." },
+  { title: "Instant Digital QR Ticket", desc: "One booking-level QR ticket sent immediately after online confirmation." },
+  { title: "Veg, Non-Veg & Jain Dining", desc: "Curated multi-cuisine buffets and poolside snacks for every guest." },
+  { title: "Events & Group Outings", desc: "Corporate retreats, school picnics, destination weddings, and birthdays." },
+  { title: "Dedicated Parking", desc: "Ample complimentary parking with easy reception check-in." },
+  { title: "24×7 Hospitality", desc: "Trained resort staff and lifeguards ensuring a safe, relaxing day." },
+];
+
+const REVIEWS = [
+  { quote: "Super smooth check-in with the single QR ticket and RFID bands for the whole family. The wave pool and food were fantastic!", author: "Rahul Deshmukh — Mumbai" },
+  { quote: "Feels peaceful like a boutique coastal retreat yet packed with fun for kids. We will definitely book again.", author: "Priya Nair — Pune" },
+  { quote: "Clean rooms, attentive staff, and cashless dining made our weekend company outing completely stress-free.", author: "Vikram Shah — Surat" },
 ];
 
 export function App() {
-  const [tab, setTab] = useState<CustomerTab>("home");
-  const [slideIndex, setSlideIndex] = useState(0);
+  const [view, setView] = useState<CustomerView>("landing");
+  const [resortName, setResortName] = useState("ReFoss Coastal Resort");
   const [roomId, setRoomId] = useState("poolside-deluxe");
   const [packageId, setPackageId] = useState("weekday");
   const [checkInDate, setCheckInDate] = useState("");
@@ -83,16 +109,8 @@ export function App() {
   const [savingBooking, setSavingBooking] = useState(false);
   const [loadingBookings, setLoadingBookings] = useState(false);
   const [payingBookingId, setPayingBookingId] = useState<string | null>(null);
+  const [receipt, setReceipt] = useState<PaymentReceipt | null>(null);
   const [lookupError, setLookupError] = useState("");
-
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setSlideIndex((prev) => (prev + 1) % HERO_SLIDES.length);
-    }, 5000);
-    return () => clearInterval(timer);
-  }, []);
-
-  const currentSlide = HERO_SLIDES[slideIndex];
 
   const summary = useMemo(() => {
     const room = ROOMS.find((r) => r.id === roomId) ?? ROOMS[0];
@@ -111,10 +129,12 @@ export function App() {
     return { room, pkg, nights, roomSubtotal, extraChildCost, extraAdultCost, cgst, sgst, total: subtotal + cgst + sgst };
   }, [roomId, packageId, checkInDate, checkOutDate, children5To12, extraGuests13Plus]);
 
-  function openBooking(selectedRoom?: string) {
-    if (selectedRoom) setRoomId(selectedRoom);
+  function openBooking(selectedPkg?: string) {
+    if (selectedPkg) setPackageId(selectedPkg);
     setConfirmedRef(null);
-    setTab("book-now");
+    setBookingError("");
+    setView("book-now");
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   async function handleBookingSubmit(e: FormEvent) {
@@ -127,7 +147,7 @@ export function App() {
         sourceDashboard: "customer-web",
         submittedByName: guestName,
         submittedByEmail: guestEmail,
-        resortName: "Reoss Water Resort",
+        resortName,
         roomId: summary.room.id,
         roomName: summary.room.name,
         packageId: summary.pkg.id,
@@ -164,8 +184,13 @@ export function App() {
         email: guestEmail,
         phone: guestPhone,
       });
-      setMyBookings((previous) => previous.map((item) => item.id === paidBooking.id ? paidBooking : item));
+      setMyBookings((previous) => previous.map((item) => (item.id === paidBooking.id ? paidBooking : item)));
       setBookingComplete(true);
+      try {
+        setReceipt(await getBookingReceipt(paidBooking.id));
+      } catch {
+        // receipt can still be viewed from My Bookings
+      }
     } catch (submitError) {
       setBookingError(submitError instanceof Error ? submitError.message : "Could not save the booking.");
     } finally {
@@ -173,21 +198,17 @@ export function App() {
     }
   }
 
-  async function loadCustomerBookings(email: string, phone: string) {
+  async function handleBookingLookup(e: FormEvent) {
+    e.preventDefault();
     setLoadingBookings(true);
     setLookupError("");
     try {
-      setMyBookings(await getCustomerBookings(email.trim(), phone.trim()));
+      setMyBookings(await getCustomerBookings(lookupEmail.trim(), lookupPhone.trim()));
     } catch (loadError) {
       setLookupError(loadError instanceof Error ? loadError.message : "Could not load your bookings.");
     } finally {
       setLoadingBookings(false);
     }
-  }
-
-  async function handleBookingLookup(e: FormEvent) {
-    e.preventDefault();
-    await loadCustomerBookings(lookupEmail, lookupPhone);
   }
 
   async function handlePayBooking(booking: BookingRecord) {
@@ -199,11 +220,14 @@ export function App() {
         email: booking.email,
         phone: booking.phone,
       });
-      setMyBookings((previous) =>
-        previous.map((item) => item.id === paidBooking.id ? paidBooking : item),
-      );
+      setMyBookings((previous) => previous.map((item) => (item.id === paidBooking.id ? paidBooking : item)));
       setConfirmedRef(paidBooking.bookingCode);
       setBookingComplete(true);
+      try {
+        setReceipt(await getBookingReceipt(paidBooking.id));
+      } catch {
+        // fallback if receipt fetch fails
+      }
     } catch (paymentError) {
       setLookupError(paymentError instanceof Error ? paymentError.message : "Could not start payment.");
     } finally {
@@ -211,336 +235,431 @@ export function App() {
     }
   }
 
-  return (
-    <div style={{ minHeight: "100vh", fontFamily: "system-ui, -apple-system, sans-serif", background: "#f8fafc", color: "#0f172a" }}>
-      {/* Top Resort Navigation */}
-      <header className="resort-header">
-        <div>
-          <strong style={{ fontSize: "1.3rem", letterSpacing: "0.02em" }}>Reoss Water Resort</strong>
-          <span style={{ marginLeft: "10px", fontSize: "0.85rem", color: "#bae6fd" }}>Swimming Pool • Dining • Rooms</span>
-        </div>
-        <nav className="resort-nav">
-          {(
-            [
-              { id: "home", label: "Home" },
-              { id: "rooms", label: "Rooms" },
-              { id: "dining-pool", label: "Pool & Dining" },
-              { id: "book-now", label: "Book Now" },
-              { id: "my-bookings", label: "My Bookings" },
-            ] as { id: CustomerTab; label: string }[]
-          ).map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => {
-                setTab(item.id);
-                if (item.id === "my-bookings" && lookupEmail.trim() && lookupPhone.trim()) {
-                  void loadCustomerBookings(lookupEmail, lookupPhone);
-                }
-              }}
-              className={`nav-btn ${tab === item.id ? "active" : ""}`}
-            >
-              {item.label}
+  async function handleViewReceipt(bookingId: string) {
+    setLookupError("");
+    try {
+      setReceipt(await getBookingReceipt(bookingId));
+    } catch (err) {
+      setLookupError(err instanceof Error ? err.message : "Could not load receipt.");
+    }
+  }
+
+  if (receipt) {
+    return (
+      <div style={{ minHeight: "100vh", background: "var(--bg)", padding: "40px 16px" }}>
+        <div className="card" style={{ maxWidth: "680px", margin: "0 auto", padding: "28px" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "12px", borderBottom: "1px solid var(--border)", paddingBottom: "16px", marginBottom: "18px" }}>
+            <div>
+              <span className="section-eyebrow">Payment Successful</span>
+              <h1 style={{ margin: "4px 0 2px", fontSize: "1.55rem", color: "var(--brand)" }}>Payment Receipt</h1>
+              <div style={{ fontSize: "0.86rem", color: "var(--muted)" }}>Receipt No: <strong>{receipt.receiptNumber}</strong></div>
+            </div>
+            <span style={{ background: "#dcfce7", color: "#15803d", padding: "5px 12px", borderRadius: "999px", fontSize: "0.8rem", fontWeight: 700 }}>
+              {receipt.paymentStatus}
+            </span>
+          </div>
+
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px 18px", fontSize: "0.9rem", marginBottom: "20px" }}>
+            <div><div style={{ color: "var(--muted)", fontSize: "0.78rem" }}>Booking Code</div><strong>{receipt.bookingCode}</strong></div>
+            <div><div style={{ color: "var(--muted)", fontSize: "0.78rem" }}>Resort</div><strong>{receipt.resortName}</strong></div>
+            <div><div style={{ color: "var(--muted)", fontSize: "0.78rem" }}>Razorpay Payment ID</div><code style={{ fontSize: "0.82rem" }}>{receipt.razorpayPaymentId}</code></div>
+            <div><div style={{ color: "var(--muted)", fontSize: "0.78rem" }}>Razorpay Order ID</div><code style={{ fontSize: "0.82rem" }}>{receipt.razorpayOrderId}</code></div>
+            <div><div style={{ color: "var(--muted)", fontSize: "0.78rem" }}>Guest Name</div><strong>{receipt.guestName}</strong></div>
+            <div><div style={{ color: "var(--muted)", fontSize: "0.78rem" }}>Contact</div><div>{receipt.email} · {receipt.phone}</div></div>
+            <div><div style={{ color: "var(--muted)", fontSize: "0.78rem" }}>Room / Package</div><div>{[receipt.roomName, receipt.packageName].filter(Boolean).join(" / ") || "—"}</div></div>
+            <div><div style={{ color: "var(--muted)", fontSize: "0.78rem" }}>Stay Dates</div><div>{receipt.checkInDate}{receipt.checkOutDate ? ` → ${receipt.checkOutDate}` : ""}</div></div>
+            <div><div style={{ color: "var(--muted)", fontSize: "0.78rem" }}>Payment Method</div><div>{receipt.paymentMode} ({receipt.paymentMethod})</div></div>
+            <div><div style={{ color: "var(--muted)", fontSize: "0.78rem" }}>Paid At</div><div>{new Date(receipt.paidAtUtc).toLocaleString()}</div></div>
+          </div>
+
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "14px 16px", background: "#f0fdf4", border: "1px solid #bbf7d0", borderRadius: "10px", marginBottom: "20px" }}>
+            <span style={{ fontWeight: 600, color: "#166534" }}>Total Amount Paid</span>
+            <strong style={{ fontSize: "1.35rem", color: "#15803d" }}>{receipt.currency} {receipt.amount.toLocaleString("en-IN")}</strong>
+          </div>
+
+          <div style={{ display: "flex", justifyContent: "flex-end", gap: "10px", flexWrap: "wrap" }}>
+            <button type="button" className="btn btn-print btn-md" onClick={() => window.print()}>
+              Print Receipt
             </button>
-          ))}
-          <button
-            type="button"
-            onClick={() => {
-              window.location.href = "http://localhost:5173/login";
-            }}
-            className="nav-btn"
-            style={{ border: "1px solid rgba(255,255,255,0.3)", color: "#fecaca" }}
-          >
-            Logout
+            <button type="button" className="btn btn-create btn-md" onClick={() => { setReceipt(null); setView("my-bookings"); }}>
+              View My Bookings
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      {/* Sticky Header */}
+      <header className="navbar">
+        <div className="container nav-inner">
+          <a href="#top" className="brand-mark" onClick={() => setView("landing")}>
+            <strong>ReFoss Resort</strong>
+            <span>Coastal Retreat &amp; Water Park</span>
+          </a>
+
+          <nav className="nav-links" aria-label="Primary navigation">
+            <a href="#experiences" onClick={() => setView("landing")}>Packages</a>
+            <a href="#amenities" onClick={() => setView("landing")}>Amenities</a>
+            <a href="#reviews" onClick={() => setView("landing")}>Guest Reviews</a>
+            <button type="button" onClick={() => setView("my-bookings")}>My Bookings</button>
+            <a href="#contact" onClick={() => setView("landing")}>Contact</a>
+          </nav>
+
+          <button type="button" className="btn btn-create btn-md" onClick={() => openBooking()}>
+            Book Now
           </button>
-        </nav>
+        </div>
       </header>
 
-      <main style={{ maxWidth: "1120px", margin: "24px auto", padding: "0 20px", display: "flex", flexDirection: "column", gap: "24px" }}>
-        {tab === "home" && (
-          <div className="animate-fade-up" style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
-            <section className="hero-carousel">
-              <div
-                key={slideIndex}
-                className="hero-slide-bg"
-                style={{ backgroundImage: `url(${currentSlide.image})` }}
-              />
-              <div className="hero-overlay" />
-              <button
-                type="button"
-                aria-label="Previous slide"
-                className="carousel-arrow"
-                style={{ left: "16px" }}
-                onClick={() => setSlideIndex((prev) => (prev - 1 + HERO_SLIDES.length) % HERO_SLIDES.length)}
-              >
-                ‹
-              </button>
-              <button
-                type="button"
-                aria-label="Next slide"
-                className="carousel-arrow"
-                style={{ right: "16px" }}
-                onClick={() => setSlideIndex((prev) => (prev + 1) % HERO_SLIDES.length)}
-              >
-                ›
-              </button>
-              <div className="carousel-dots">
-                {HERO_SLIDES.map((s, idx) => (
-                  <button
-                    key={s.title}
-                    type="button"
-                    aria-label={`Slide ${idx + 1}`}
-                    className={`carousel-dot ${idx === slideIndex ? "active" : ""}`}
-                    onClick={() => setSlideIndex(idx)}
-                  />
-                ))}
+      {view === "landing" && (
+        <>
+          {/* Hero */}
+          <section id="top" className="hero">
+            <div className="container hero-content">
+              <span className="hero-eyebrow">Serenity Meets Thrill</span>
+              <h1>Your Perfect Coastal Getaway &amp; Water Resort Escape</h1>
+              <p>
+                Book online in minutes, receive one instant digital QR ticket for your group, and enjoy
+                seamless check-in with cashless RFID wristbands, included dining, and lush stays.
+              </p>
+              <div className="hero-actions">
+                <a href="#experiences" className="btn btn-save btn-lg" style={{ textDecoration: "none" }}>
+                  Explore Packages
+                </a>
+                <button type="button" className="btn btn-cancel btn-lg" onClick={() => openBooking()}>
+                  Check Availability
+                </button>
               </div>
-              <div className="hero-content">
-                <span style={{ display: "inline-block", padding: "4px 12px", borderRadius: "999px", background: "rgba(255,255,255,0.2)", fontSize: "0.78rem", fontWeight: 600, textTransform: "uppercase", marginBottom: "10px" }}>
-                  {currentSlide.badge}
-                </span>
-                <h1 style={{ margin: "0 0 8px", fontSize: "2.2rem" }}>{currentSlide.title}</h1>
-                <p style={{ margin: "0 0 20px", maxWidth: "680px", color: "#e0f2fe", lineHeight: 1.6 }}>
-                  {currentSlide.subtitle}
-                </p>
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: "12px", background: "rgba(255,255,255,0.96)", color: "#0f172a", padding: "16px", borderRadius: "12px", alignItems: "end" }}>
-                  <label style={{ display: "flex", flexDirection: "column", gap: "4px", fontSize: "0.85rem", fontWeight: 600 }}>
-                    Check-In
-                    <input type="date" value={checkInDate} onChange={(e) => setCheckInDate(e.target.value)} style={{ height: "38px", padding: "0 10px", borderRadius: "6px", border: "1px solid #cbd5e1" }} />
-                  </label>
-                  <label style={{ display: "flex", flexDirection: "column", gap: "4px", fontSize: "0.85rem", fontWeight: 600 }}>
-                    Check-Out
-                    <input type="date" value={checkOutDate} onChange={(e) => setCheckOutDate(e.target.value)} style={{ height: "38px", padding: "0 10px", borderRadius: "6px", border: "1px solid #cbd5e1" }} />
-                  </label>
-                  <label style={{ display: "flex", flexDirection: "column", gap: "4px", fontSize: "0.85rem", fontWeight: 600 }}>
-                    Adults
-                    <input type="number" min={1} max={12} value={adults} onChange={(e) => setAdults(Number(e.target.value))} style={{ height: "38px", padding: "0 10px", borderRadius: "6px", border: "1px solid #cbd5e1" }} />
-                  </label>
-                  <button type="button" onClick={() => openBooking()} style={{ height: "38px", borderRadius: "8px", border: 0, background: "#f59e0b", color: "#0f172a", fontWeight: 700, cursor: "pointer" }}>
-                    Book Now
-                  </button>
-                </div>
-              </div>
-            </section>
+            </div>
+          </section>
 
-            <section style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: "18px" }}>
-              {ROOMS.map((room) => (
-                <div key={room.id} className="room-card">
-                  <div style={{ overflow: "hidden" }}>
-                    <img src={room.image} alt={room.name} className="room-card-img" />
-                  </div>
-                  <div style={{ padding: "20px", display: "flex", flexDirection: "column", justifyContent: "space-between", flex: 1, gap: "12px" }}>
-                    <div>
-                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
-                        <h3 style={{ margin: 0 }}>{room.name}</h3>
-                        <strong style={{ color: "#0369a1" }}>₹{room.price.toLocaleString("en-IN")} / night</strong>
-                      </div>
-                      <p style={{ margin: "6px 0", fontSize: "0.86rem", color: "#64748b" }}>{room.view} • {room.capacity} • {room.size}</p>
-                      <ul style={{ margin: "10px 0 0", paddingLeft: "18px", color: "#334155", lineHeight: 1.7 }}>
-                        {room.features.map((f) => <li key={f}>{f}</li>)}
-                      </ul>
+          {/* Floating Quick Booking Bar */}
+          <div id="book" className="container booking-bar-wrap">
+            <form
+              className="booking-bar"
+              onSubmit={(e) => {
+                e.preventDefault();
+                openBooking();
+              }}
+            >
+              <div className="field">
+                <label htmlFor="bk-branch">Resort / Branch</label>
+                <select id="bk-branch" value={resortName} onChange={(e) => setResortName(e.target.value)}>
+                  <option value="ReFoss Coastal Resort">ReFoss Coastal Resort</option>
+                  <option value="Lagoon Water Park">Lagoon Water Park</option>
+                  <option value="Palm Garden Retreat">Palm Garden Retreat</option>
+                </select>
+              </div>
+              <div className="field">
+                <label htmlFor="bk-checkin">Check-In</label>
+                <input id="bk-checkin" type="date" value={checkInDate} onChange={(e) => setCheckInDate(e.target.value)} />
+              </div>
+              <div className="field">
+                <label htmlFor="bk-checkout">Check-Out</label>
+                <input id="bk-checkout" type="date" value={checkOutDate} onChange={(e) => setCheckOutDate(e.target.value)} />
+              </div>
+              <div className="field">
+                <label htmlFor="bk-guests">Guests</label>
+                <input id="bk-guests" type="number" min={1} max={20} value={adults} onChange={(e) => setAdults(Math.max(1, Number(e.target.value) || 1))} />
+              </div>
+              <button type="submit" className="btn btn-create btn-md" style={{ height: "40px" }}>
+                Check Availability
+              </button>
+            </form>
+          </div>
+
+          {/* Packages */}
+          <section id="experiences" className="section">
+            <div className="container">
+              <div className="section-head">
+                <span className="section-eyebrow">Curated Experiences</span>
+                <h2>Popular Resort &amp; Day-Out Packages</h2>
+                <p>Transparent per-stay pricing with flexible packages and instant Razorpay confirmation.</p>
+              </div>
+
+              <div className="grid-3">
+                {PACKAGES.map((pkg) => (
+                  <article key={pkg.id} className="card">
+                    <div className="card-banner" style={{ background: pkg.gradient }}>
+                      <span>{pkg.tag}</span>
                     </div>
-                    <button type="button" onClick={() => openBooking(room.id)} style={{ padding: "10px 16px", borderRadius: "8px", border: 0, background: "#0369a1", color: "#fff", fontWeight: 600, cursor: "pointer" }}>
-                      Book {room.name}
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </section>
-          </div>
-        )}
-
-        {tab === "rooms" && (
-          <section style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: "18px" }}>
-            {ROOMS.map((room) => (
-              <div key={room.id} style={{ background: "#fff", padding: "22px", borderRadius: "12px", border: "1px solid #e2e8f0" }}>
-                <h2 style={{ marginTop: 0 }}>{room.name}</h2>
-                <p style={{ color: "#64748b" }}>{room.view} • {room.capacity} • {room.size}</p>
-                <ul>{room.features.map((f) => <li key={f}>{f}</li>)}</ul>
-                <button type="button" onClick={() => openBooking(room.id)} style={{ marginTop: "10px", padding: "10px 16px", borderRadius: "8px", border: 0, background: "#0369a1", color: "#fff", fontWeight: 600, cursor: "pointer" }}>
-                  Reserve for ₹{room.price.toLocaleString("en-IN")} / night
-                </button>
-              </div>
-            ))}
-          </section>
-        )}
-
-        {tab === "dining-pool" && (
-          <section style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: "18px" }}>
-            <div style={{ background: "#fff", padding: "22px", borderRadius: "12px", border: "1px solid #e2e8f0" }}>
-              <h2 style={{ marginTop: 0 }}>Swimming Pools &amp; Water Slides</h2>
-              <ul style={{ lineHeight: 1.8, color: "#334155" }}>
-                <li>Wave Pool &amp; Infinity Swimming Pool</li>
-                <li>Multi-Lane Aqua Slides &amp; Lazy River</li>
-                <li>Kids Splash Zone &amp; Rain Dance Arena</li>
-              </ul>
-            </div>
-            <div style={{ background: "#fff", padding: "22px", borderRadius: "12px", border: "1px solid #e2e8f0" }}>
-              <h2 style={{ marginTop: 0 }}>All-Inclusive Food &amp; Dining</h2>
-              <ul style={{ lineHeight: 1.8, color: "#334155" }}>
-                <li>Morning Breakfast Buffet &amp; Live Counters</li>
-                <li>Veg, Non-Veg &amp; Jain Lunch &amp; Dinner</li>
-                <li>Poolside High Tea &amp; Evening Snacks</li>
-              </ul>
-            </div>
-          </section>
-        )}
-
-        {tab === "book-now" && (
-          <div className="booking-layout animate-fade-up">
-            <form onSubmit={handleBookingSubmit} style={{ background: "#fff", padding: "24px", borderRadius: "12px", border: "1px solid #e2e8f0", display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "14px" }}>
-              <h2 style={{ gridColumn: "1 / -1", margin: 0 }}>Book Your Stay at Reoss</h2>
-              {confirmedRef && (
-                <div style={{ gridColumn: "1 / -1", padding: "12px", borderRadius: "8px", background: "#dcfce7", color: "#166534", fontWeight: 600 }}>
-                  {bookingComplete
-                    ? `Booking paid and confirmed! Reference: ${confirmedRef}`
-                    : `Booking saved with payment pending. Reference: ${confirmedRef}. ${bookingError ? "Retry payment from My Bookings." : "Complete payment in the Razorpay checkout."}`}
-                </div>
-              )}
-              {bookingError && (
-                <p role="alert" style={{ gridColumn: "1 / -1", margin: 0, color: "#b91c1c" }}>
-                  {bookingError}
-                </p>
-              )}
-              <label style={{ display: "flex", flexDirection: "column", gap: "4px", fontSize: "0.85rem", fontWeight: 600 }}>
-                Room Category
-                <select value={roomId} onChange={(e) => setRoomId(e.target.value)} style={{ height: "38px", padding: "0 10px", borderRadius: "6px", border: "1px solid #cbd5e1" }}>
-                  {ROOMS.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
-                </select>
-              </label>
-              <label style={{ display: "flex", flexDirection: "column", gap: "4px", fontSize: "0.85rem", fontWeight: 600 }}>
-                Package
-                <select value={packageId} onChange={(e) => setPackageId(e.target.value)} style={{ height: "38px", padding: "0 10px", borderRadius: "6px", border: "1px solid #cbd5e1" }}>
-                  {PACKAGES.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
-                </select>
-              </label>
-              <label style={{ display: "flex", flexDirection: "column", gap: "4px", fontSize: "0.85rem", fontWeight: 600 }}>
-                Check-In Date
-                <input type="date" required value={checkInDate} onChange={(e) => setCheckInDate(e.target.value)} style={{ height: "38px", padding: "0 10px", borderRadius: "6px", border: "1px solid #cbd5e1" }} />
-              </label>
-              <label style={{ display: "flex", flexDirection: "column", gap: "4px", fontSize: "0.85rem", fontWeight: 600 }}>
-                Check-In Time
-                <select value={checkInTime} onChange={(e) => setCheckInTime(e.target.value)} style={{ height: "38px", padding: "0 10px", borderRadius: "6px", border: "1px solid #cbd5e1" }}>
-                  <option value="12:00 PM">12:00 PM</option>
-                  <option value="01:00 PM">01:00 PM</option>
-                  <option value="02:00 PM">02:00 PM</option>
-                </select>
-              </label>
-              <label style={{ display: "flex", flexDirection: "column", gap: "4px", fontSize: "0.85rem", fontWeight: 600 }}>
-                Check-Out Date
-                <input type="date" required value={checkOutDate} onChange={(e) => setCheckOutDate(e.target.value)} style={{ height: "38px", padding: "0 10px", borderRadius: "6px", border: "1px solid #cbd5e1" }} />
-              </label>
-              <label style={{ display: "flex", flexDirection: "column", gap: "4px", fontSize: "0.85rem", fontWeight: 600 }}>
-                Check-Out Time
-                <select value={checkOutTime} onChange={(e) => setCheckOutTime(e.target.value)} style={{ height: "38px", padding: "0 10px", borderRadius: "6px", border: "1px solid #cbd5e1" }}>
-                  <option value="10:00 AM">10:00 AM</option>
-                  <option value="11:00 AM">11:00 AM</option>
-                </select>
-              </label>
-              <label style={{ display: "flex", flexDirection: "column", gap: "4px", fontSize: "0.85rem", fontWeight: 600 }}>
-                Adults (Base 2 Included)
-                <input type="number" min={1} max={6} value={adults} onChange={(e) => setAdults(Number(e.target.value))} style={{ height: "38px", padding: "0 10px", borderRadius: "6px", border: "1px solid #cbd5e1" }} />
-              </label>
-              <label style={{ display: "flex", flexDirection: "column", gap: "4px", fontSize: "0.85rem", fontWeight: 600 }}>
-                Children &lt; 5 yrs (Free)
-                <input type="number" min={0} max={6} value={childrenUnder5} onChange={(e) => setChildrenUnder5(Number(e.target.value))} style={{ height: "38px", padding: "0 10px", borderRadius: "6px", border: "1px solid #cbd5e1" }} />
-              </label>
-              <label style={{ display: "flex", flexDirection: "column", gap: "4px", fontSize: "0.85rem", fontWeight: 600 }}>
-                Children 5–12 yrs (₹1,000/night)
-                <input type="number" min={0} max={6} value={children5To12} onChange={(e) => setChildren5To12(Number(e.target.value))} style={{ height: "38px", padding: "0 10px", borderRadius: "6px", border: "1px solid #cbd5e1" }} />
-              </label>
-              <label style={{ display: "flex", flexDirection: "column", gap: "4px", fontSize: "0.85rem", fontWeight: 600 }}>
-                Extra Guests 13+ (₹1,500/night)
-                <input type="number" min={0} max={6} value={extraGuests13Plus} onChange={(e) => setExtraGuests13Plus(Number(e.target.value))} style={{ height: "38px", padding: "0 10px", borderRadius: "6px", border: "1px solid #cbd5e1" }} />
-              </label>
-              <label style={{ display: "flex", flexDirection: "column", gap: "4px", fontSize: "0.85rem", fontWeight: 600 }}>
-                Full Name
-                <input type="text" required value={guestName} onChange={(e) => setGuestName(e.target.value)} style={{ height: "38px", padding: "0 10px", borderRadius: "6px", border: "1px solid #cbd5e1" }} />
-              </label>
-              <label style={{ display: "flex", flexDirection: "column", gap: "4px", fontSize: "0.85rem", fontWeight: 600 }}>
-                Phone Number
-                <input type="tel" required value={guestPhone} onChange={(e) => setGuestPhone(e.target.value)} style={{ height: "38px", padding: "0 10px", borderRadius: "6px", border: "1px solid #cbd5e1" }} />
-              </label>
-              <label style={{ gridColumn: "1 / -1", display: "flex", flexDirection: "column", gap: "4px", fontSize: "0.85rem", fontWeight: 600 }}>
-                Email Address
-                <input type="email" required value={guestEmail} onChange={(e) => setGuestEmail(e.target.value)} style={{ height: "38px", padding: "0 10px", borderRadius: "6px", border: "1px solid #cbd5e1" }} />
-              </label>
-              <div style={{ gridColumn: "1 / -1", display: "flex", justifyContent: "flex-end" }}>
-                <button type="submit" disabled={savingBooking || (!!confirmedRef && !bookingComplete)} style={{ padding: "10px 20px", borderRadius: "8px", border: 0, background: "#0369a1", color: "#fff", fontWeight: 700, cursor: savingBooking ? "wait" : "pointer" }}>
-                  {savingBooking ? "Saving booking..." : confirmedRef && !bookingComplete ? "Booking saved" : "Confirm Booking & Pay"}
-                </button>
-                {confirmedRef && !bookingComplete && (
-                  <button type="button" onClick={() => setTab("my-bookings")} style={{ marginLeft: "10px", padding: "10px 16px", borderRadius: "8px", border: "1px solid #0369a1", background: "#fff", color: "#0369a1", fontWeight: 700, cursor: "pointer" }}>
-                    View / Pay from My Bookings
-                  </button>
-                )}
-              </div>
-            </form>
-
-            <aside style={{ background: "#fff", padding: "20px", borderRadius: "12px", border: "1px solid #e2e8f0", display: "flex", flexDirection: "column", gap: "10px" }}>
-              <h3 style={{ margin: 0 }}>Payment Summary</h3>
-              <div style={{ fontSize: "0.9rem", color: "#475569" }}>
-                <div><strong>Room:</strong> {summary.room.name}</div>
-                <div><strong>Package:</strong> {summary.pkg.label}</div>
-                <div><strong>Stay:</strong> {summary.nights} night(s)</div>
-              </div>
-              <hr style={{ border: 0, borderTop: "1px solid #e2e8f0", width: "100%" }} />
-              <div style={{ display: "flex", justifyContent: "space-between" }}><span>Room Charges</span><span>₹{summary.roomSubtotal.toLocaleString("en-IN")}</span></div>
-              <div style={{ display: "flex", justifyContent: "space-between" }}><span>CGST (6%)</span><span>₹{summary.cgst.toLocaleString("en-IN")}</span></div>
-              <div style={{ display: "flex", justifyContent: "space-between" }}><span>SGST (6%)</span><span>₹{summary.sgst.toLocaleString("en-IN")}</span></div>
-              <hr style={{ border: 0, borderTop: "1px solid #e2e8f0", width: "100%" }} />
-              <div style={{ display: "flex", justifyContent: "space-between", fontWeight: 700, fontSize: "1.08rem" }}>
-                <span>Total Payable</span>
-                <span>₹{summary.total.toLocaleString("en-IN")}</span>
-              </div>
-            </aside>
-          </div>
-        )}
-
-        {tab === "my-bookings" && (
-          <section style={{ background: "#fff", padding: "24px", borderRadius: "12px", border: "1px solid #e2e8f0" }}>
-            <h2 style={{ marginTop: 0 }}>My Bookings</h2>
-            <form onSubmit={handleBookingLookup} style={{ display: "flex", flexWrap: "wrap", gap: "12px", alignItems: "end", marginBottom: "18px" }}>
-              <label style={{ display: "flex", flexDirection: "column", gap: "4px", fontSize: "0.85rem", fontWeight: 600 }}>
-                Booking email
-                <input type="email" required value={lookupEmail} onChange={(e) => setLookupEmail(e.target.value)} style={{ height: "38px", padding: "0 10px", borderRadius: "6px", border: "1px solid #cbd5e1" }} />
-              </label>
-              <label style={{ display: "flex", flexDirection: "column", gap: "4px", fontSize: "0.85rem", fontWeight: 600 }}>
-                Phone number
-                <input type="tel" required value={lookupPhone} onChange={(e) => setLookupPhone(e.target.value)} style={{ height: "38px", padding: "0 10px", borderRadius: "6px", border: "1px solid #cbd5e1" }} />
-              </label>
-              <button type="submit" disabled={loadingBookings} style={{ height: "38px", padding: "0 16px", borderRadius: "8px", border: 0, background: "#0369a1", color: "#fff", fontWeight: 700, cursor: loadingBookings ? "wait" : "pointer" }}>
-                {loadingBookings ? "Loading..." : "Find Bookings"}
-              </button>
-            </form>
-            {lookupError && <p role="alert" style={{ color: "#b91c1c" }}>{lookupError}</p>}
-            {myBookings.length === 0 ? (
-              <p style={{ color: "#475569" }}>No bookings found. Use the same email and phone number you entered when booking.</p>
-            ) : (
-              <div style={{ display: "grid", gap: "12px" }}>
-                {myBookings.map((booking) => (
-                  <article key={booking.id} style={{ padding: "16px", border: "1px solid #e2e8f0", borderRadius: "8px" }}>
-                    <strong>{booking.bookingCode}</strong>
-                    <div>{booking.roomName || booking.resortName} · {booking.packageName || "Stay"}</div>
-                    <div>Check-in: {booking.checkInDate} · {booking.status}</div>
-                    <div>Payment: {booking.paymentStatus} · ₹{booking.amount.toLocaleString("en-IN")}</div>
-                    {booking.paymentStatus !== "Paid" && (
-                      <button
-                        type="button"
-                        disabled={payingBookingId === booking.id}
-                        onClick={() => void handlePayBooking(booking)}
-                        style={{ marginTop: "10px", padding: "8px 14px", borderRadius: "8px", border: 0, background: "#0369a1", color: "#fff", fontWeight: 700, cursor: payingBookingId === booking.id ? "wait" : "pointer" }}
-                      >
-                        {payingBookingId === booking.id ? "Opening checkout..." : "Pay now"}
-                      </button>
-                    )}
+                    <div className="card-body">
+                      <h3>{pkg.name}</h3>
+                      <p>{pkg.description}</p>
+                      <div className="price-row">
+                        <div>
+                          <strong>{pkg.price}</strong>{" "}
+                          <span style={{ fontSize: "0.82rem", color: "#64748b" }}>{pkg.unit}</span>
+                        </div>
+                        <button type="button" className="btn btn-create btn-sm" onClick={() => openBooking(pkg.id)}>
+                          Select
+                        </button>
+                      </div>
+                    </div>
                   </article>
                 ))}
               </div>
-            )}
+            </div>
           </section>
-        )}
-      </main>
+
+          {/* Amenities */}
+          <section id="amenities" className="section section-alt">
+            <div className="container">
+              <div className="section-head">
+                <span className="section-eyebrow">Why Guests Love Us</span>
+                <h2>Resort Highlights &amp; Amenities</h2>
+                <p>Everything you need for a comfortable, cashless, and unforgettable getaway.</p>
+              </div>
+
+              <div className="grid-4">
+                {AMENITIES.map((item) => (
+                  <div key={item.title} className="amenity-card">
+                    <h4>{item.title}</h4>
+                    <p>{item.desc}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
+
+          {/* Reviews */}
+          <section id="reviews" className="section">
+            <div className="container">
+              <div className="section-head">
+                <span className="section-eyebrow">Testimonials</span>
+                <h2>What Our Guests Say</h2>
+              </div>
+
+              <div className="grid-3">
+                {REVIEWS.map((rev) => (
+                  <blockquote key={rev.author} className="quote-card" style={{ margin: 0 }}>
+                    <p>“{rev.quote}”</p>
+                    <strong>{rev.author}</strong>
+                  </blockquote>
+                ))}
+              </div>
+            </div>
+          </section>
+        </>
+      )}
+
+      {view === "book-now" && (
+        <section className="section">
+          <div className="container">
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "12px", marginBottom: "22px" }}>
+              <div>
+                <span className="section-eyebrow">Online Reservation</span>
+                <h1 style={{ margin: "4px 0 0", color: "var(--brand)", fontSize: "1.9rem" }}>Complete Your Booking</h1>
+              </div>
+              <button type="button" className="btn btn-cancel btn-md" onClick={() => setView("landing")}>
+                ← Back to Home
+              </button>
+            </div>
+
+            <div className="booking-layout">
+              <form className="card" style={{ padding: "24px", display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: "14px" }} onSubmit={handleBookingSubmit}>
+                {confirmedRef && (
+                  <div style={{ gridColumn: "1 / -1", padding: "12px 14px", borderRadius: "8px", background: "#dcfce7", color: "#166534", fontWeight: 600 }}>
+                    {bookingComplete
+                      ? `Booking paid and confirmed! Reference: ${confirmedRef}`
+                      : `Booking saved with payment pending. Reference: ${confirmedRef}.`}
+                  </div>
+                )}
+                {bookingError && (
+                  <p role="alert" style={{ gridColumn: "1 / -1", margin: 0, color: "#b91c1c" }}>
+                    {bookingError}
+                  </p>
+                )}
+
+                <div className="field">
+                  <label htmlFor="bn-room">Room Category</label>
+                  <select id="bn-room" value={roomId} onChange={(e) => setRoomId(e.target.value)}>
+                    {ROOMS.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+                  </select>
+                </div>
+                <div className="field">
+                  <label htmlFor="bn-pkg">Package</label>
+                  <select id="bn-pkg" value={packageId} onChange={(e) => setPackageId(e.target.value)}>
+                    {PACKAGES.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
+                  </select>
+                </div>
+                <div className="field">
+                  <label htmlFor="bn-in">Check-In Date *</label>
+                  <input id="bn-in" type="date" required value={checkInDate} onChange={(e) => setCheckInDate(e.target.value)} />
+                </div>
+                <div className="field">
+                  <label htmlFor="bn-intime">Check-In Time</label>
+                  <select id="bn-intime" value={checkInTime} onChange={(e) => setCheckInTime(e.target.value)}>
+                    <option value="12:00 PM">12:00 PM</option>
+                    <option value="01:00 PM">01:00 PM</option>
+                    <option value="02:00 PM">02:00 PM</option>
+                  </select>
+                </div>
+                <div className="field">
+                  <label htmlFor="bn-out">Check-Out Date *</label>
+                  <input id="bn-out" type="date" required value={checkOutDate} onChange={(e) => setCheckOutDate(e.target.value)} />
+                </div>
+                <div className="field">
+                  <label htmlFor="bn-outtime">Check-Out Time</label>
+                  <select id="bn-outtime" value={checkOutTime} onChange={(e) => setCheckOutTime(e.target.value)}>
+                    <option value="10:00 AM">10:00 AM</option>
+                    <option value="11:00 AM">11:00 AM</option>
+                  </select>
+                </div>
+                <div className="field">
+                  <label htmlFor="bn-adults">Adults (Base 2 Included)</label>
+                  <input id="bn-adults" type="number" min={1} max={6} value={adults} onChange={(e) => setAdults(Number(e.target.value))} />
+                </div>
+                <div className="field">
+                  <label htmlFor="bn-u5">Children &lt; 5 yrs (Free)</label>
+                  <input id="bn-u5" type="number" min={0} max={6} value={childrenUnder5} onChange={(e) => setChildrenUnder5(Number(e.target.value))} />
+                </div>
+                <div className="field">
+                  <label htmlFor="bn-512">Children 5–12 yrs (₹1,000/night)</label>
+                  <input id="bn-512" type="number" min={0} max={6} value={children5To12} onChange={(e) => setChildren5To12(Number(e.target.value))} />
+                </div>
+                <div className="field">
+                  <label htmlFor="bn-13">Extra Guests 13+ (₹1,500/night)</label>
+                  <input id="bn-13" type="number" min={0} max={6} value={extraGuests13Plus} onChange={(e) => setExtraGuests13Plus(Number(e.target.value))} />
+                </div>
+                <div className="field">
+                  <label htmlFor="bn-name">Full Name *</label>
+                  <input id="bn-name" type="text" required value={guestName} onChange={(e) => setGuestName(e.target.value)} />
+                </div>
+                <div className="field">
+                  <label htmlFor="bn-phone">Phone Number *</label>
+                  <input id="bn-phone" type="tel" required value={guestPhone} onChange={(e) => setGuestPhone(e.target.value)} />
+                </div>
+                <div className="field" style={{ gridColumn: "1 / -1" }}>
+                  <label htmlFor="bn-email">Email Address *</label>
+                  <input id="bn-email" type="email" required value={guestEmail} onChange={(e) => setGuestEmail(e.target.value)} />
+                </div>
+
+                <div style={{ gridColumn: "1 / -1", display: "flex", justifyContent: "flex-end", gap: "10px", marginTop: "6px" }}>
+                  <button type="submit" className="btn btn-save btn-lg" disabled={savingBooking || (!!confirmedRef && !bookingComplete)}>
+                    {savingBooking ? "Saving booking..." : confirmedRef && !bookingComplete ? "Booking saved" : "Confirm Booking & Pay"}
+                  </button>
+                  {confirmedRef && !bookingComplete && (
+                    <button type="button" className="btn btn-view btn-lg" onClick={() => setView("my-bookings")}>
+                      View / Pay from My Bookings
+                    </button>
+                  )}
+                </div>
+              </form>
+
+              <aside className="card" style={{ padding: "22px", gap: "10px" }}>
+                <h3 style={{ margin: 0, color: "var(--brand)" }}>Payment Summary</h3>
+                <div style={{ fontSize: "0.9rem", color: "var(--muted)" }}>
+                  <div><strong>Room:</strong> {summary.room.name}</div>
+                  <div><strong>Package:</strong> {summary.pkg.label}</div>
+                  <div><strong>Stay:</strong> {summary.nights} night(s)</div>
+                </div>
+                <hr style={{ border: 0, borderTop: "1px solid var(--border)", width: "100%" }} />
+                <div style={{ display: "flex", justifyContent: "space-between" }}><span>Room Charges</span><span>₹{summary.roomSubtotal.toLocaleString("en-IN")}</span></div>
+                <div style={{ display: "flex", justifyContent: "space-between" }}><span>CGST (6%)</span><span>₹{summary.cgst.toLocaleString("en-IN")}</span></div>
+                <div style={{ display: "flex", justifyContent: "space-between" }}><span>SGST (6%)</span><span>₹{summary.sgst.toLocaleString("en-IN")}</span></div>
+                <hr style={{ border: 0, borderTop: "1px solid var(--border)", width: "100%" }} />
+                <div style={{ display: "flex", justifyContent: "space-between", fontSize: "1.15rem", color: "var(--brand)" }}>
+                  <strong>Total Payable</strong>
+                  <strong>₹{summary.total.toLocaleString("en-IN")}</strong>
+                </div>
+              </aside>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {view === "my-bookings" && (
+        <section className="section">
+          <div className="container">
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "12px", marginBottom: "22px" }}>
+              <div>
+                <span className="section-eyebrow">Guest Portal</span>
+                <h1 style={{ margin: "4px 0 0", color: "var(--brand)", fontSize: "1.9rem" }}>My Bookings &amp; Receipts</h1>
+              </div>
+              <button type="button" className="btn btn-cancel btn-md" onClick={() => setView("landing")}>
+                ← Back to Home
+              </button>
+            </div>
+
+            <form className="booking-bar" style={{ marginBottom: "20px" }} onSubmit={handleBookingLookup}>
+              <div className="field">
+                <label htmlFor="lk-email">Email</label>
+                <input id="lk-email" type="email" required value={lookupEmail} onChange={(e) => setLookupEmail(e.target.value)} />
+              </div>
+              <div className="field">
+                <label htmlFor="lk-phone">Phone</label>
+                <input id="lk-phone" type="tel" required value={lookupPhone} onChange={(e) => setLookupPhone(e.target.value)} />
+              </div>
+              <button type="submit" className="btn btn-search btn-md" disabled={loadingBookings}>
+                {loadingBookings ? "Loading..." : "Find My Bookings"}
+              </button>
+            </form>
+
+            {lookupError && <p role="alert" style={{ color: "#b91c1c" }}>{lookupError}</p>}
+
+            <div style={{ display: "grid", gap: "12px" }}>
+              {myBookings.map((booking) => (
+                <div key={booking.id} className="card" style={{ padding: "18px 20px", flexDirection: "row", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "12px" }}>
+                  <div>
+                    <strong style={{ color: "var(--brand)" }}>{booking.bookingCode}</strong> — {booking.roomName || booking.packageName}
+                    <div style={{ fontSize: "0.86rem", color: "var(--muted)" }}>
+                      {booking.checkInDate}{booking.checkOutDate ? ` → ${booking.checkOutDate}` : ""} • Payment: <strong>{booking.paymentStatus}</strong> • ₹{booking.amount.toLocaleString("en-IN")}
+                    </div>
+                  </div>
+                  <div style={{ display: "flex", gap: "8px" }}>
+                    {booking.paymentStatus === "Paid" ? (
+                      <button type="button" className="btn btn-view btn-sm" onClick={() => handleViewReceipt(booking.id)}>
+                        View Receipt
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        className="btn btn-create btn-sm"
+                        disabled={payingBookingId === booking.id}
+                        onClick={() => handlePayBooking(booking)}
+                      >
+                        {payingBookingId === booking.id ? "Opening..." : "Pay Now"}
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* Footer */}
+      <footer id="contact" className="footer">
+        <div className="container">
+          <div className="footer-grid">
+            <div>
+              <h4>ReFoss Resort</h4>
+              <p>A serene coastal getaway and water park powered by ReFoss Resort Management SaaS.</p>
+            </div>
+            <div>
+              <h4>Quick Links</h4>
+              <a href="#experiences" onClick={() => setView("landing")}>Packages</a>
+              <a href="#amenities" onClick={() => setView("landing")}>Amenities</a>
+              <a href="#reviews" onClick={() => setView("landing")}>Guest Reviews</a>
+              <a href="#book" onClick={() => openBooking()}>Online Booking</a>
+            </div>
+            <div>
+              <h4>Contact Us</h4>
+              <p>Coastal Highway, Alibaug / Mumbai</p>
+              <p>+91 98765 43210</p>
+              <p>reservations@refossresort.in</p>
+            </div>
+          </div>
+          <div className="footer-bottom">
+            © 2026 ReFoss Resort. All rights reserved.
+          </div>
+        </div>
+      </footer>
     </div>
   );
 }
