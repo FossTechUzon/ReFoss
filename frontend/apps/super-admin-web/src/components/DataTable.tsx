@@ -13,6 +13,8 @@ export interface DataTableProps<T extends { id: string }> {
   emptyMessage?: string;
   onAddBranch?: (row: T) => void;
   onAssignPermissions?: (row: T) => void;
+  onViewReceipt?: (row: T) => void;
+  canViewReceipt?: (row: T) => boolean;
   onEdit?: (row: T) => void;
   onDetails?: (row: T) => void;
   onToggleStatus?: (row: T) => void;
@@ -30,6 +32,8 @@ export function DataTable<T extends { id: string; isActive?: boolean }>({
   emptyMessage = "No records found.",
   onAddBranch,
   onAssignPermissions,
+  onViewReceipt,
+  canViewReceipt,
   onEdit,
   onDetails,
   onToggleStatus,
@@ -39,7 +43,7 @@ export function DataTable<T extends { id: string; isActive?: boolean }>({
   const [menuPos, setMenuPos] = useState<MenuPosition | null>(null);
   const [detailsRow, setDetailsRow] = useState<T | null>(null);
   const hasActions = Boolean(
-    onAddBranch || onAssignPermissions || onEdit || onDetails || onToggleStatus || onDelete
+    onAddBranch || onAssignPermissions || onViewReceipt || onEdit || onDetails || onToggleStatus || onDelete
   );
 
   useEffect(() => {
@@ -188,6 +192,26 @@ export function DataTable<T extends { id: string; isActive?: boolean }>({
                                 </svg>
                                 <span>Details</span>
                               </button>
+
+                              {onViewReceipt && (!canViewReceipt || canViewReceipt(row)) && (
+                                <button
+                                  type="button"
+                                  role="menuitem"
+                                  className="action-dropdown-item"
+                                  onClick={() => {
+                                    closeMenu();
+                                    onViewReceipt(row);
+                                  }}
+                                >
+                                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                    <path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z" />
+                                    <path d="M8 7h8" />
+                                    <path d="M8 11h8" />
+                                    <path d="M8 15h5" />
+                                  </svg>
+                                  <span>View Receipt</span>
+                                </button>
+                              )}
 
                               {onAssignPermissions && (
                                 <button

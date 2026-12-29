@@ -44,6 +44,7 @@ export function BookingsPage({ currentUser }: BookingsPageProps) {
   const [statusFilter, setStatusFilter] = useState<"all" | BookingStatus>("all");
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<BookingRecord | null>(null);
+  const [receiptBooking, setReceiptBooking] = useState<BookingRecord | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -294,6 +295,8 @@ export function BookingsPage({ currentUser }: BookingsPageProps) {
         columns={columns}
         rows={filtered}
         emptyMessage={loading ? "Loading bookings..." : "No bookings found."}
+        onViewReceipt={(row) => setReceiptBooking(row)}
+        canViewReceipt={(row) => row.status === "Confirmed"}
         onEdit={openEdit}
         onDelete={(row) => {
           setError("");
@@ -522,6 +525,60 @@ export function BookingsPage({ currentUser }: BookingsPageProps) {
             </button>
           </div>
         </form>
+      </Modal>
+
+      <Modal
+        open={Boolean(receiptBooking)}
+        title={`Payment Receipt — ${receiptBooking?.bookingCode ?? ""}`}
+        onClose={() => setReceiptBooking(null)}
+      >
+        {receiptBooking && (
+          <div style={{ display: "flex", flexDirection: "column", gap: "12px", fontSize: "0.94rem" }}>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px 16px" }}>
+              <div><strong>Booking ID:</strong> {receiptBooking.bookingCode}</div>
+              <div><strong>Status:</strong> {receiptBooking.status}</div>
+              <div><strong>Guest Name:</strong> {receiptBooking.guestName}</div>
+              <div><strong>Phone:</strong> {receiptBooking.phone || "—"}</div>
+              <div><strong>Email:</strong> {receiptBooking.email || "—"}</div>
+              <div><strong>Resort:</strong> {receiptBooking.resortName}</div>
+              <div><strong>Room:</strong> {receiptBooking.roomName || "—"}</div>
+              <div><strong>Package:</strong> {receiptBooking.packageName || "—"}</div>
+              <div><strong>Check-In:</strong> {formatDateDDMMYYYY(receiptBooking.checkInDate)}</div>
+              <div><strong>Check-Out:</strong> {formatDateDDMMYYYY(receiptBooking.checkOutDate ?? "")}</div>
+              <div><strong>Payment Mode:</strong> {receiptBooking.paymentMode}</div>
+              <div><strong>Payment Method:</strong> {receiptBooking.paymentMethod}</div>
+              <div><strong>Payment Status:</strong> {receiptBooking.paymentStatus}</div>
+              <div>
+                <strong>Amount Paid:</strong>{" "}
+                {receiptBooking.amount != null
+                  ? `${receiptBooking.currency ?? "INR"} ${Number(receiptBooking.amount).toLocaleString("en-IN")}`
+                  : "—"}
+              </div>
+              {receiptBooking.razorpayPaymentId && (
+                <div><strong>Payment ID:</strong> {receiptBooking.razorpayPaymentId}</div>
+              )}
+              {receiptBooking.razorpayOrderId && (
+                <div><strong>Order ID:</strong> {receiptBooking.razorpayOrderId}</div>
+              )}
+            </div>
+            <div className="modal-footer">
+              <button
+                type="button"
+                className="btn btn-cancel btn-md"
+                onClick={() => setReceiptBooking(null)}
+              >
+                Close
+              </button>
+              <button
+                type="button"
+                className="btn btn-save btn-md"
+                onClick={() => window.print()}
+              >
+                Print Receipt
+              </button>
+            </div>
+          </div>
+        )}
       </Modal>
     </section>
   );
