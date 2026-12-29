@@ -20,6 +20,11 @@ export interface SimpleLookupMasterPageProps<T extends MasterBase> {
   fields: FieldConfig<T>[];
   createEmptyDraft: () => Omit<T, "id">;
   onChange: (nextItems: T[]) => void;
+  onSave?: (draft: Omit<T, "id">, editingItem: T | null) => Promise<void> | void;
+  onToggleStatus?: (item: T) => Promise<void> | void;
+  onDelete?: (item: T) => Promise<void> | void;
+  loading?: boolean;
+  error?: string | null;
   searchKeys: (keyof T)[];
   hideStatus?: boolean;
 }
@@ -32,6 +37,11 @@ export function SimpleLookupMasterPage<T extends MasterBase>({
   fields,
   createEmptyDraft,
   onChange,
+  onSave,
+  onToggleStatus,
+  onDelete,
+  loading = false,
+  error = null,
   searchKeys,
   hideStatus = false,
 }: SimpleLookupMasterPageProps<T>) {
@@ -39,6 +49,7 @@ export function SimpleLookupMasterPage<T extends MasterBase>({
   const [statusFilter, setStatusFilter] = useState<"all" | "active" | "inactive">("all");
   const [editingItem, setEditingItem] = useState<T | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [draft, setDraft] = useState<Omit<T, "id">>(() => createEmptyDraft());
 
   const filtered = items.filter((item) => {
@@ -72,8 +83,19 @@ export function SimpleLookupMasterPage<T extends MasterBase>({
     setModalOpen(true);
   }
 
-  function handleSave(e: FormEvent) {
+  async function handleSave(e: FormEvent) {
     e.preventDefault();
+    if (onSave) {
+      setSaving(true);
+      try {
+        await onSave(draft, editingItem);
+        setModalOpen(false);
+      } finally {
+        setSaving(false);
+      }
+      return;
+    }
+
     if (editingItem) {
       onChange(
         items.map((item) =>
@@ -90,7 +112,11 @@ export function SimpleLookupMasterPage<T extends MasterBase>({
     setModalOpen(false);
   }
 
-  function handleToggleStatus(item: T) {
+  async function handleToggleStatus(item: T) {
+    if (onToggleStatus) {
+      await onToggleStatus(item);
+      return;
+    }
     onChange(
       items.map((entry) =>
         entry.id === item.id ? { ...entry, isActive: !entry.isActive } : entry
@@ -98,7 +124,11 @@ export function SimpleLookupMasterPage<T extends MasterBase>({
     );
   }
 
-  function handleDelete(item: T) {
+  async function handleDelete(item: T) {
+    if (onDelete) {
+      await onDelete(item);
+      return;
+    }
     onChange(items.filter((entry) => entry.id !== item.id));
   }
 
@@ -142,10 +172,12 @@ export function SimpleLookupMasterPage<T extends MasterBase>({
         </button>
       </div>
 
+      {error && <div className="error-banner">{error}</div>}
+
       <DataTable
         columns={fullColumns}
         rows={filtered}
-        emptyMessage={`No ${title.toLowerCase()} match your filter.`}
+        emptyMessage={loading ? `Loading ${title.toLowerCase()}...` : `No ${title.toLowerCase()} match your filter.`}
         onEdit={openEdit}
         onToggleStatus={hideStatus ? undefined : handleToggleStatus}
         onDelete={handleDelete}
@@ -175,7 +207,10 @@ export function SimpleLookupMasterPage<T extends MasterBase>({
             }
 
             return (
-              <div key={field.key} className="form-field">
+              <div
+                key={field.key}
+                className={field.type === "textarea" ? "form-field form-field-full" : "form-field"}
+              >
                 <label htmlFor={`field-${field.key}`}>{field.label}</label>
                 {field.type === "textarea" ? (
                   <textarea
@@ -232,8 +267,8 @@ export function SimpleLookupMasterPage<T extends MasterBase>({
             >
               ✕ Cancel
             </button>
-            <button type="submit" className="btn btn-save btn-md">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" /><polyline points="17 21 17 13 7 13 7 21" /><polyline points="7 3 7 8 15 8" /></svg> Save
+            <button type="submit" className="btn btn-save btn-md" disabled={saving}>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" /><polyline points="17 21 17 13 7 13 7 21" /><polyline points="7 3 7 8 15 8" /></svg> {saving ? "Saving..." : "Save"}
             </button>
           </div>
         </form>

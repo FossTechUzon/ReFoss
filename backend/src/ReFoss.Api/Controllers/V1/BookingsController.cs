@@ -1,0 +1,354 @@
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using ReFoss.Domain.Entities;
+using ReFoss.Infrastructure.Persistence;
+
+namespace ReFoss.Api.Controllers.V1;
+
+[ApiController]
+[Route("api/v1/bookings")]
+public class BookingsController : ControllerBase
+{
+    private static readonly HashSet<string> DashboardSources =
+        ["super-admin-bookings", "super-admin-customer", "customer-web"];
+
+    private readonly AppDbContext _db;
+    private readonly IHttpClientFactory _httpClientFactory;
+    private readonly IConfiguration _configuration;
+
+    public BookingsController(
+        AppDbContext db,
+        IHttpClientFactory httpClientFactory,
+        IConfiguration configuration)
+    {
+        _db = db;
+        _httpClientFactory = httpClientFactory;
+        _configuration = configuration;
+    }
+
+    [HttpGet]
+    public async Task<ActionResult<IEnumerable<Booking>>> GetAll(CancellationToken ct)
+    {
+        var bookings = await _db.Bookings
+            .Where(b => !b.IsDeleted)
+            .OrderByDescending(b => b.CreatedAtUtc)
+            .ToListAsync(ct);
+        return Ok(bookings);
+    }
+
+    [HttpGet("mine")]
+    public async Task<ActionResult<IEnumerable<Booking>>> GetMine(
+        [FromQuery] string email,
+        [FromQuery] string phone,
+        CancellationToken ct)
+    {
+        var normalizedEmail = email.Trim().ToLowerInvariant();
+        var normalizedPhone = phone.Trim();
+        var bookings = await _db.Bookings
+            .Where(b => !b.IsDeleted &&
+                        b.Email.ToLower() == normalizedEmail &&
+                        b.Phone == normalizedPhone)
+            .OrderByDescending(b => b.CreatedAtUtc)
+            .ToListAsync(ct);
+        return Ok(bookings);
+    }
+
+    [HttpPost]
+    public async Task<ActionResult<Booking>> Create(
+        [FromBody] BookingRequest request,
+        CancellationToken ct)
+    {
+        var validationError = ValidateRequest(request);
+        if (validationError is not null) return BadRequest(new { message = validationError });
+
+        var isCustomerBooking = request.SourceDashboard != "super-admin-bookings";
+        var booking = new Booking
+        {
+            BookingCode = GenerateBookingCode(request.SourceDashboard),
+            SourceDashboard = request.SourceDashboard,
+            SubmittedByName = isCustomerBooking ? request.GuestName.Trim() : request.SubmittedByName.Trim(),
+            SubmittedByEmail = isCustomerBooking ? request.Email.Trim() : request.SubmittedByEmail.Trim(),
+            CreatedBy = isCustomerBooking ? null : request.CreatedByUserId,
+            ResortName = request.ResortName.Trim(),
+            RoomId = request.RoomId?.Trim(),
+            RoomName = request.RoomName?.Trim(),
+            PackageId = request.PackageId?.Trim(),
+            PackageName = request.PackageName?.Trim(),
+            CheckInDate = request.CheckInDate!.Value,
+            CheckInTime = request.CheckInTime?.Trim(),
+            CheckOutDate = request.CheckOutDate,
+            CheckOutTime = request.CheckOutTime?.Trim(),
+            Adults = request.Adults,
+            Children = request.Children,
+            ChildrenUnder5 = request.ChildrenUnder5,
+            Children5To12 = request.Children5To12,
+            ExtraGuests13Plus = request.ExtraGuests13Plus,
+            GuestName = request.GuestName.Trim(),
+            Email = request.Email.Trim(),
+            Phone = request.Phone.Trim(),
+            WhatsAppNumber = request.WhatsAppNumber?.Trim(),
+            Pincode = request.Pincode?.Trim(),
+            City = request.City?.Trim(),
+            State = request.State?.Trim(),
+            Country = request.Country?.Trim(),
+            Address = request.Address?.Trim(),
+            SpecialRequests = request.SpecialRequests?.Trim(),
+            PaymentMode = isCustomerBooking ? "Online" : request.PaymentMode.Trim(),
+            PaymentMethod = isCustomerBooking ? "Razorpay" : request.PaymentMethod.Trim(),
+            Status = "Pending",
+            PaymentStatus = isCustomerBooking ? "Pending" : "NotRequired",
+            Amount = isCustomerBooking ? CalculateAmount(request) : 0m,
+        };
+
+        _db.Bookings.Add(booking);
+        await _db.SaveChangesAsync(ct);
+        return CreatedAtAction(nameof(GetAll), new { id = booking.Id }, booking);
+    }
+
+    [HttpPut("{id:guid}")]
+    public async Task<ActionResult<Booking>> Update(
+        Guid id,
+        [FromBody] BookingRequest request,
+        CancellationToken ct)
+    {
+        var booking = await _db.Bookings
+            .FirstOrDefaultAsync(b => b.Id == id && !b.IsDeleted, ct);
+        if (booking is null) return NotFound();
+
+        var validationError = ValidateRequest(request);
+        if (validationError is not null) return BadRequest(new { message = validationError });
+
+        booking.ResortName = request.ResortName.Trim();
+        booking.CheckInDate = request.CheckInDate!.Value;
+        booking.Adults = request.Adults;
+        booking.Children = request.Children;
+        booking.GuestName = request.GuestName.Trim();
+        booking.Email = request.Email.Trim();
+        booking.Phone = request.Phone.Trim();
+        booking.WhatsAppNumber = request.WhatsAppNumber?.Trim();
+        booking.Pincode = request.Pincode?.Trim();
+        booking.City = request.City?.Trim();
+        booking.State = request.State?.Trim();
+        booking.Country = request.Country?.Trim();
+        booking.Address = request.Address?.Trim();
+        booking.PaymentMode = request.PaymentMode.Trim();
+        booking.PaymentMethod = request.PaymentMethod.Trim();
+        booking.Status = request.Status.Trim();
+        booking.UpdatedAtUtc = DateTime.UtcNow;
+        booking.UpdatedBy = request.CreatedByUserId;
+
+        await _db.SaveChangesAsync(ct);
+        return Ok(booking);
+    }
+
+    [HttpDelete("{id:guid}")]
+    public async Task<IActionResult> Delete(Guid id, CancellationToken ct)
+    {
+        var booking = await _db.Bookings
+            .FirstOrDefaultAsync(b => b.Id == id && !b.IsDeleted, ct);
+        if (booking is null) return NotFound();
+
+        booking.IsDeleted = true;
+        booking.UpdatedAtUtc = DateTime.UtcNow;
+        await _db.SaveChangesAsync(ct);
+        return NoContent();
+    }
+
+    [HttpPost("{id:guid}/payment/order")]
+    public async Task<IActionResult> CreatePaymentOrder(Guid id, CancellationToken ct)
+    {
+        var booking = await _db.Bookings
+            .FirstOrDefaultAsync(b => b.Id == id && !b.IsDeleted, ct);
+        if (booking is null) return NotFound();
+        if (booking.SourceDashboard == "super-admin-bookings" || booking.Amount <= 0m)
+            return BadRequest(new { message = "This booking does not have an online payment to collect." });
+        if (booking.PaymentStatus == "Paid") return Conflict(new { message = "This booking has already been paid." });
+
+        var keyId = _configuration["Razorpay:KeyId"];
+        var keySecret = _configuration["Razorpay:KeySecret"];
+        if (string.IsNullOrWhiteSpace(keyId) || string.IsNullOrWhiteSpace(keySecret))
+        {
+            return StatusCode(StatusCodes.Status503ServiceUnavailable,
+                new { message = "Razorpay is not configured. Set Razorpay:KeyId and Razorpay:KeySecret on the API." });
+        }
+
+        var client = _httpClientFactory.CreateClient();
+        var credentials = Convert.ToBase64String(Encoding.UTF8.GetBytes($"{keyId}:{keySecret}"));
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Basic", credentials);
+        var amountPaise = decimal.ToInt64(decimal.Round(booking.Amount * 100m, 0, MidpointRounding.AwayFromZero));
+        using var response = await client.PostAsJsonAsync(
+            "https://api.razorpay.com/v1/orders",
+            new { amount = amountPaise, currency = booking.Currency, receipt = booking.BookingCode },
+            ct);
+        if (!response.IsSuccessStatusCode)
+        {
+            return StatusCode(StatusCodes.Status502BadGateway,
+                new { message = "Razorpay could not create the payment order." });
+        }
+
+        using var orderJson = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
+        var orderId = orderJson.RootElement.GetProperty("id").GetString();
+        if (string.IsNullOrWhiteSpace(orderId))
+        {
+            return StatusCode(StatusCodes.Status502BadGateway,
+                new { message = "Razorpay returned an invalid payment order." });
+        }
+
+        booking.RazorpayOrderId = orderId;
+        booking.PaymentStatus = "Pending";
+        booking.UpdatedAtUtc = DateTime.UtcNow;
+        await _db.SaveChangesAsync(ct);
+        return Ok(new { keyId, orderId, amount = amountPaise, currency = booking.Currency, bookingCode = booking.BookingCode });
+    }
+
+    [HttpPost("{id:guid}/payment/verify")]
+    public async Task<IActionResult> VerifyPayment(
+        Guid id,
+        [FromBody] RazorpayVerificationRequest request,
+        CancellationToken ct)
+    {
+        var booking = await _db.Bookings
+            .FirstOrDefaultAsync(b => b.Id == id && !b.IsDeleted, ct);
+        if (booking is null) return NotFound();
+
+        var secret = _configuration["Razorpay:KeySecret"];
+        if (string.IsNullOrWhiteSpace(secret))
+        {
+            return StatusCode(StatusCodes.Status503ServiceUnavailable,
+                new { message = "Razorpay is not configured on the API." });
+        }
+        if (booking.RazorpayOrderId is null ||
+            !string.Equals(booking.RazorpayOrderId, request.RazorpayOrderId, StringComparison.Ordinal))
+        {
+            return BadRequest(new { message = "The payment order does not match this booking." });
+        }
+
+        var expectedSignature = Convert.ToHexStringLower(
+            HMACSHA256.HashData(
+                Encoding.UTF8.GetBytes(secret),
+                Encoding.UTF8.GetBytes($"{request.RazorpayOrderId}|{request.RazorpayPaymentId}")));
+        var expectedBytes = Encoding.ASCII.GetBytes(expectedSignature);
+        var receivedBytes = Encoding.ASCII.GetBytes(request.RazorpaySignature);
+        if (expectedBytes.Length != receivedBytes.Length ||
+            !CryptographicOperations.FixedTimeEquals(expectedBytes, receivedBytes))
+        {
+            return BadRequest(new { message = "Razorpay payment verification failed." });
+        }
+
+        booking.RazorpayPaymentId = request.RazorpayPaymentId;
+        booking.PaymentStatus = "Paid";
+        booking.Status = "Confirmed";
+        booking.UpdatedAtUtc = DateTime.UtcNow;
+        await _db.SaveChangesAsync(ct);
+        return Ok(booking);
+    }
+
+    private static string? ValidateRequest(BookingRequest request)
+    {
+        if (!DashboardSources.Contains(request.SourceDashboard))
+            return "Unknown booking dashboard.";
+        if (string.IsNullOrWhiteSpace(request.GuestName) ||
+            string.IsNullOrWhiteSpace(request.Email) ||
+            string.IsNullOrWhiteSpace(request.Phone) ||
+            string.IsNullOrWhiteSpace(request.ResortName))
+            return "Guest name, email, phone, and resort are required.";
+        if (request.CheckInDate is null)
+            return "A check-in date is required.";
+        if (request.Adults < 1 || request.Adults > 20 ||
+            request.Children < 0 || request.Children > 20 ||
+            request.ChildrenUnder5 < 0 || request.ChildrenUnder5 > 20 ||
+            request.Children5To12 < 0 || request.Children5To12 > 20 ||
+            request.ExtraGuests13Plus < 0 || request.ExtraGuests13Plus > 20)
+            return "Guest counts are outside the allowed range.";
+        if (request.SourceDashboard == "super-admin-bookings")
+        {
+            if (string.IsNullOrWhiteSpace(request.SubmittedByName) ||
+                string.IsNullOrWhiteSpace(request.SubmittedByEmail))
+                return "The admin user who created this booking is required.";
+            if (request.PaymentMode is not ("Online" or "Offline"))
+                return "Invalid payment mode.";
+            if (request.Status is not ("Pending" or "Confirmed" or "Decline"))
+                return "Invalid booking status.";
+            return null;
+        }
+
+        if (request.CheckOutDate is null || request.CheckOutDate <= request.CheckInDate)
+            return "Check-out date must be after check-in date.";
+        if (request.CheckOutDate.Value.DayNumber - request.CheckInDate.Value.DayNumber > 30)
+            return "A booking cannot be longer than 30 nights.";
+        if (request.RoomId is not ("poolside-deluxe" or "lagoon-suite"))
+            return "Select a valid room.";
+        if (request.PackageId is not ("weekday" or "weekend" or "summer" or "offer"))
+            return "Select a valid package.";
+        return null;
+    }
+
+    private static decimal CalculateAmount(BookingRequest request)
+    {
+        var roomRate = request.RoomId == "lagoon-suite" ? 8500m : 5500m;
+        var multiplier = request.PackageId switch
+        {
+            "weekend" => 1.15m,
+            "summer" or "offer" => 0.9m,
+            _ => 1m,
+        };
+        var nights = request.CheckOutDate!.Value.DayNumber - request.CheckInDate!.Value.DayNumber;
+        var roomCharges = decimal.Round(roomRate * multiplier, 0, MidpointRounding.AwayFromZero) * nights;
+        var extras = (request.Children5To12 * 1000m + request.ExtraGuests13Plus * 1500m) * nights;
+        var subtotal = roomCharges + extras;
+        var taxes = decimal.Round(subtotal * 0.06m, 0, MidpointRounding.AwayFromZero) * 2;
+        return subtotal + taxes;
+    }
+
+    private static string GenerateBookingCode(string sourceDashboard)
+    {
+        var prefix = sourceDashboard == "super-admin-bookings" ? "BK" : "REOSS";
+        return $"{prefix}-{DateTime.UtcNow:yyyyMMddHHmmss}-{Guid.NewGuid():N}"[..34];
+    }
+}
+
+public sealed class BookingRequest
+{
+    public string BookingCode { get; set; } = string.Empty;
+    public string SourceDashboard { get; set; } = string.Empty;
+    public Guid? CreatedByUserId { get; set; }
+    public string SubmittedByName { get; set; } = string.Empty;
+    public string SubmittedByEmail { get; set; } = string.Empty;
+    public string ResortName { get; set; } = string.Empty;
+    public string? RoomId { get; set; }
+    public string? RoomName { get; set; }
+    public string? PackageId { get; set; }
+    public string? PackageName { get; set; }
+    public DateOnly? CheckInDate { get; set; }
+    public string? CheckInTime { get; set; }
+    public DateOnly? CheckOutDate { get; set; }
+    public string? CheckOutTime { get; set; }
+    public int Adults { get; set; } = 2;
+    public int Children { get; set; }
+    public int ChildrenUnder5 { get; set; }
+    public int Children5To12 { get; set; }
+    public int ExtraGuests13Plus { get; set; }
+    public string GuestName { get; set; } = string.Empty;
+    public string Email { get; set; } = string.Empty;
+    public string Phone { get; set; } = string.Empty;
+    public string? WhatsAppNumber { get; set; }
+    public string? Pincode { get; set; }
+    public string? City { get; set; }
+    public string? State { get; set; }
+    public string? Country { get; set; }
+    public string? Address { get; set; }
+    public string? SpecialRequests { get; set; }
+    public string PaymentMode { get; set; } = "Online";
+    public string PaymentMethod { get; set; } = "Razorpay";
+    public string Status { get; set; } = "Pending";
+}
+
+public sealed record RazorpayVerificationRequest(
+    string RazorpayPaymentId,
+    string RazorpayOrderId,
+    string RazorpaySignature);

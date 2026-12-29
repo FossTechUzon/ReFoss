@@ -1,7 +1,14 @@
 import { useState, type FormEvent } from "react";
 
+export interface AuthenticatedUser {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+}
+
 export interface LoginPageProps {
-  onLogin: (email: string) => void;
+  onLogin: (user: AuthenticatedUser, rememberMe: boolean) => void;
 }
 
 export function LoginPage({ onLogin }: LoginPageProps) {
@@ -9,16 +16,34 @@ export function LoginPage({ onLogin }: LoginPageProps) {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  function handleSubmit(e: FormEvent) {
+  async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     if (!email.trim() || !password.trim()) {
       setError("Please enter your email and password.");
       return;
     }
     setError("");
-    onLogin(email.trim());
+    setLoading(true);
+    try {
+      const res = await fetch("/api/v1/users/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: email.trim(), password }),
+      });
+      if (!res.ok) {
+        const body = await res.json().catch(() => null);
+        throw new Error(body?.message || "Invalid email or password.");
+      }
+      const user: AuthenticatedUser = await res.json();
+      onLogin(user, rememberMe);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Login failed.");
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
@@ -220,6 +245,7 @@ export function LoginPage({ onLogin }: LoginPageProps) {
 
               <button
                 type="submit"
+                disabled={loading}
                 className="btn btn-create btn-lg"
                 style={{ width: "100%", marginTop: "6px" }}
               >

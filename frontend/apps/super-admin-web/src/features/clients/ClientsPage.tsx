@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { usePersistedList } from "../../hooks/usePersistedModule";
 import { DataTable, type Column } from "../../components/DataTable";
 import { Modal } from "../../components/Modal";
 import { StatusBadge } from "../../components/StatusBadge";
@@ -32,7 +33,7 @@ export interface ClientsPageProps {
 }
 
 export function ClientsPage({ onAddBranch, onViewBranches }: ClientsPageProps = {}) {
-  const [clients, setClients] = useState<ClientRecord[]>(INITIAL_CLIENTS);
+  const [clients, setClients] = usePersistedList<ClientRecord>("clients", INITIAL_CLIENTS);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | ClientAccountStatus>("all");
   const [clientFilter, setClientFilter] = useState("all");

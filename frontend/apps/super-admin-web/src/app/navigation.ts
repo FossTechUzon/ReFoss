@@ -9,6 +9,7 @@ export type SuperAdminSectionId =
   | "branches"
   | "bookings"
   | "plans"
+  | "customer"
   | "settings";
 
 export interface MasterNavItem {
@@ -42,6 +43,18 @@ export const SETTINGS_SUB_NAV: SettingsNavItem[] = [
   { id: "company-profile", label: "Company Profile" },
 ];
 
+export type CustomerTabId = "reoss-landing" | "booking";
+
+export interface CustomerNavItem {
+  id: CustomerTabId;
+  label: string;
+}
+
+export const CUSTOMER_SUB_NAV: CustomerNavItem[] = [
+  { id: "reoss-landing", label: "Reoss" },
+  { id: "booking", label: "Booking Page" },
+];
+
 export interface NavItem {
   id: SuperAdminSectionId;
   label: string;
@@ -60,7 +73,8 @@ export function slugifyLabel(label: string): string {
 export function getPagePath(
   sectionId: SuperAdminSectionId,
   masterTabId?: MasterTabId,
-  settingsTabId?: SettingsTabId
+  settingsTabId?: SettingsTabId,
+  customerTabId?: CustomerTabId
 ): string {
   if (sectionId === "masters") {
     const sub = MASTER_SUB_NAV.find((item) => item.id === (masterTabId ?? "resort-types")) ?? MASTER_SUB_NAV[0];
@@ -70,6 +84,10 @@ export function getPagePath(
     const sub = SETTINGS_SUB_NAV.find((item) => item.id === (settingsTabId ?? "audit-logs")) ?? SETTINGS_SUB_NAV[0];
     return `/settings/${slugifyLabel(sub.label)}`;
   }
+  if (sectionId === "customer") {
+    const sub = CUSTOMER_SUB_NAV.find((item) => item.id === (customerTabId ?? "reoss-landing")) ?? CUSTOMER_SUB_NAV[0];
+    return `/customer/${slugifyLabel(sub.label)}`;
+  }
   const navItem = SUPER_ADMIN_NAV.find((item) => item.id === sectionId);
   return `/${slugifyLabel(navItem?.label ?? sectionId)}`;
 }
@@ -78,10 +96,11 @@ export function parsePagePath(pathname: string): {
   sectionId: SuperAdminSectionId;
   masterTabId: MasterTabId;
   settingsTabId: SettingsTabId;
+  customerTabId: CustomerTabId;
 } {
   const clean = pathname.replace(/\/+$/, "").toLowerCase();
   if (!clean || clean === "/") {
-    return { sectionId: "dashboard", masterTabId: "resort-types", settingsTabId: "audit-logs" };
+    return { sectionId: "dashboard", masterTabId: "resort-types", settingsTabId: "audit-logs", customerTabId: "reoss-landing" };
   }
 
   if (clean === "/masters" || clean.startsWith("/masters/")) {
@@ -91,6 +110,7 @@ export function parsePagePath(pathname: string): {
       sectionId: "masters",
       masterTabId: matchedSub?.id ?? "resort-types",
       settingsTabId: "audit-logs",
+      customerTabId: "reoss-landing",
     };
   }
 
@@ -101,6 +121,18 @@ export function parsePagePath(pathname: string): {
       sectionId: "settings",
       masterTabId: "resort-types",
       settingsTabId: matchedSub?.id ?? "audit-logs",
+      customerTabId: "reoss-landing",
+    };
+  }
+
+  if (clean === "/customer" || clean.startsWith("/customer/")) {
+    const subSlug = clean.replace(/^\/customer\/?/, "");
+    const matchedSub = CUSTOMER_SUB_NAV.find((item) => slugifyLabel(item.label) === subSlug);
+    return {
+      sectionId: "customer",
+      masterTabId: "resort-types",
+      settingsTabId: "audit-logs",
+      customerTabId: matchedSub?.id ?? "reoss-landing",
     };
   }
 
@@ -110,6 +142,7 @@ export function parsePagePath(pathname: string): {
     sectionId: matchedSection?.id ?? "dashboard",
     masterTabId: "resort-types",
     settingsTabId: "audit-logs",
+    customerTabId: "reoss-landing",
   };
 }
 
@@ -163,6 +196,11 @@ export const SUPER_ADMIN_NAV: NavItem[] = [
   {
     id: "plans",
     label: "Packages",
+  },
+  {
+    id: "customer",
+    label: "Customer",
+    subItems: ["Reoss", "Booking Page"],
   },
   {
     id: "settings",

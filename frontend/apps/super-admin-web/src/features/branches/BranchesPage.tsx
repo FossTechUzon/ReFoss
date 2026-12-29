@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { usePersistedList } from "../../hooks/usePersistedModule";
 import { DataTable, type Column } from "../../components/DataTable";
 import { Modal } from "../../components/Modal";
 import { StatusBadge } from "../../components/StatusBadge";
@@ -24,7 +25,7 @@ export function BranchesPage({
   onBackToClients,
   onClearClientFilter,
 }: BranchesPageProps) {
-  const [branches, setBranches] = useState<BranchRecord[]>(INITIAL_BRANCHES);
+  const [branches, setBranches] = usePersistedList<BranchRecord>("branches", INITIAL_BRANCHES);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | BranchStatus>("all");
   const [clientFilter, setClientFilter] = useState("all");

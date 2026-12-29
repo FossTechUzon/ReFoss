@@ -10,13 +10,22 @@ interface PlatformUser {
   name: string;
   email: string;
   password?: string;
+  role: string;
   isActive: boolean;
 }
+
+const ROLE_OPTIONS = [
+  { value: "SuperAdmin", label: "Super Admin" },
+  { value: "ResortAdmin", label: "Resort Admin" },
+  { value: "BranchManager", label: "Branch Manager" },
+  { value: "Customer", label: "Customer" },
+];
 
 const EMPTY_USER = {
   name: "",
   email: "",
   password: "",
+  role: "SuperAdmin",
   isActive: true,
 };
 
@@ -79,6 +88,7 @@ export function UsersPage() {
       name: user.name,
       email: user.email,
       password: "",
+      role: user.role || "SuperAdmin",
       isActive: user.isActive,
     });
     setError(null);
@@ -99,6 +109,7 @@ export function UsersPage() {
             name: draft.name.trim(),
             email: draft.email.trim(),
             password: draft.password.trim() || null,
+            role: draft.role,
             isActive: draft.isActive,
           }),
         });
@@ -115,6 +126,7 @@ export function UsersPage() {
             name: draft.name.trim(),
             email: draft.email.trim(),
             password: draft.password,
+            role: draft.role,
             isActive: draft.isActive,
           }),
         });
@@ -143,6 +155,7 @@ export function UsersPage() {
           name: row.name,
           email: row.email,
           password: null,
+          role: row.role || "SuperAdmin",
           isActive: !row.isActive,
         }),
       });
@@ -174,6 +187,11 @@ export function UsersPage() {
   const columns: Column<PlatformUser>[] = [
     { key: "name", header: "Name", render: (r) => <strong>{r.name}</strong> },
     { key: "email", header: "Email", render: (r) => r.email },
+    {
+      key: "role",
+      header: "Role",
+      render: (r) => ROLE_OPTIONS.find((o) => o.value === r.role)?.label ?? r.role ?? "Super Admin",
+    },
     {
       key: "password",
       header: "Password",
@@ -338,6 +356,21 @@ export function UsersPage() {
                 }));
               }}
             />
+          </div>
+          <div className="form-field">
+            <label htmlFor="usr-role">Role</label>
+            <select
+              id="usr-role"
+              className="select"
+              value={draft.role}
+              onChange={(e) => setDraft((p) => ({ ...p, role: e.target.value }))}
+            >
+              {ROLE_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
           </div>
           <div className="form-field">
             <label htmlFor="usr-pass">{editing ? "New Password (optional)" : "Password *"}</label>
