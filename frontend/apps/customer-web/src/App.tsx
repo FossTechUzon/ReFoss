@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import {
   createBooking,
   getBookingReceipt,
@@ -84,24 +84,48 @@ const REVIEWS = [
   { quote: "Clean rooms, attentive staff, and cashless dining made our weekend company outing completely stress-free.", author: "Vikram Shah — Surat" },
 ];
 
+const CUSTOMER_BOOKING_DRAFT_KEY = "refoss_customer_booking_draft";
+
+function formatSummaryDate(date: string) {
+  if (!date) return "Not selected";
+  const parsed = new Date(`${date}T00:00:00`);
+  return Number.isNaN(parsed.getTime())
+    ? date
+    : parsed.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
+}
+
+function readBookingDraft(): Record<string, unknown> {
+  try {
+    const stored = localStorage.getItem(CUSTOMER_BOOKING_DRAFT_KEY);
+    return stored ? JSON.parse(stored) as Record<string, unknown> : {};
+  } catch {
+    return {};
+  }
+}
+
+function draftValue<T>(key: string, fallback: T): T {
+  const value = readBookingDraft()[key];
+  return value === undefined ? fallback : value as T;
+}
+
 export function App() {
   const [view, setView] = useState<CustomerView>("landing");
   const [resortName, setResortName] = useState("ReFoss Coastal Resort");
-  const [roomId, setRoomId] = useState("poolside-deluxe");
-  const [packageId, setPackageId] = useState("weekday");
-  const [checkInDate, setCheckInDate] = useState("");
-  const [checkInTime, setCheckInTime] = useState("12:00 PM");
-  const [checkOutDate, setCheckOutDate] = useState("");
-  const [checkOutTime, setCheckOutTime] = useState("10:00 AM");
-  const [adults, setAdults] = useState(2);
-  const [childrenUnder5, setChildrenUnder5] = useState(0);
-  const [children5To12, setChildren5To12] = useState(0);
-  const [extraGuests13Plus, setExtraGuests13Plus] = useState(0);
-  const [guestName, setGuestName] = useState("");
-  const [guestPhone, setGuestPhone] = useState("");
-  const [guestEmail, setGuestEmail] = useState("");
-  const [lookupEmail, setLookupEmail] = useState("");
-  const [lookupPhone, setLookupPhone] = useState("");
+  const [roomId, setRoomId] = useState(draftValue("roomId", "poolside-deluxe"));
+  const [packageId, setPackageId] = useState(draftValue("packageId", "weekday"));
+  const [checkInDate, setCheckInDate] = useState(draftValue("checkInDate", ""));
+  const [checkInTime, setCheckInTime] = useState(draftValue("checkInTime", "12:00 PM"));
+  const [checkOutDate, setCheckOutDate] = useState(draftValue("checkOutDate", ""));
+  const [checkOutTime, setCheckOutTime] = useState(draftValue("checkOutTime", "10:00 AM"));
+  const [adults, setAdults] = useState(draftValue("adults", 2));
+  const [childrenUnder5, setChildrenUnder5] = useState(draftValue("childrenUnder5", 0));
+  const [children5To12, setChildren5To12] = useState(draftValue("children5To12", 0));
+  const [extraGuests13Plus, setExtraGuests13Plus] = useState(draftValue("extraGuests13Plus", 0));
+  const [guestName, setGuestName] = useState(draftValue("guestName", ""));
+  const [guestPhone, setGuestPhone] = useState(draftValue("guestPhone", ""));
+  const [guestEmail, setGuestEmail] = useState(draftValue("guestEmail", ""));
+  const [lookupEmail, setLookupEmail] = useState(draftValue("guestEmail", ""));
+  const [lookupPhone, setLookupPhone] = useState(draftValue("guestPhone", ""));
   const [myBookings, setMyBookings] = useState<BookingRecord[]>([]);
   const [confirmedRef, setConfirmedRef] = useState<string | null>(null);
   const [bookingError, setBookingError] = useState("");
@@ -111,6 +135,7 @@ export function App() {
   const [payingBookingId, setPayingBookingId] = useState<string | null>(null);
   const [receipt, setReceipt] = useState<PaymentReceipt | null>(null);
   const [lookupError, setLookupError] = useState("");
+  const [specialRequests, setSpecialRequests] = useState(draftValue("specialRequests", ""));
 
   const summary = useMemo(() => {
     const room = ROOMS.find((r) => r.id === roomId) ?? ROOMS[0];
@@ -170,7 +195,7 @@ export function App() {
         state: "",
         country: "",
         address: "",
-        specialRequests: "",
+        specialRequests,
         paymentMode: "Online",
         paymentMethod: "Razorpay",
         status: "Pending",
@@ -243,6 +268,64 @@ export function App() {
       setLookupError(err instanceof Error ? err.message : "Could not load receipt.");
     }
   }
+
+  useEffect(() => {
+    const draft = readBookingDraft();
+    if (Object.keys(draft).length === 0) return;
+    setRoomId(draftValue("roomId", roomId));
+    setPackageId(draftValue("packageId", packageId));
+    setCheckInDate(draftValue("checkInDate", checkInDate));
+    setCheckInTime(draftValue("checkInTime", checkInTime));
+    setCheckOutDate(draftValue("checkOutDate", checkOutDate));
+    setCheckOutTime(draftValue("checkOutTime", checkOutTime));
+    setAdults(draftValue("adults", adults));
+    setChildrenUnder5(draftValue("childrenUnder5", childrenUnder5));
+    setChildren5To12(draftValue("children5To12", children5To12));
+    setExtraGuests13Plus(draftValue("extraGuests13Plus", extraGuests13Plus));
+    setGuestName(draftValue("guestName", guestName));
+    setGuestPhone(draftValue("guestPhone", guestPhone));
+    setGuestEmail(draftValue("guestEmail", guestEmail));
+    setSpecialRequests(draftValue("specialRequests", specialRequests));
+  }, []);
+
+  useEffect(() => {
+    const draft: Record<string, unknown> = {
+      roomId,
+      packageId,
+      checkInDate,
+      checkInTime,
+      checkOutDate,
+      checkOutTime,
+      adults,
+      childrenUnder5,
+      children5To12,
+      extraGuests13Plus,
+      guestName,
+      guestPhone,
+      guestEmail,
+      specialRequests,
+    };
+    localStorage.setItem(CUSTOMER_BOOKING_DRAFT_KEY, JSON.stringify(draft));
+  }, [roomId, packageId, checkInDate, checkInTime, checkOutDate, checkOutTime, adults, childrenUnder5, children5To12, extraGuests13Plus, guestName, guestPhone, guestEmail, specialRequests]);
+
+  useEffect(() => {
+    const email = lookupEmail.trim();
+    const phone = lookupPhone.trim();
+    if (!email || !phone) return;
+
+    let cancelled = false;
+    getCustomerBookings(email, phone)
+      .then((bookings) => {
+        if (!cancelled) setMyBookings(bookings);
+      })
+      .catch(() => {
+        // Manual lookup can retry and display errors.
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [lookupEmail, lookupPhone]);
 
   if (receipt) {
     return (
@@ -537,6 +620,10 @@ export function App() {
                   <label htmlFor="bn-email">Email Address *</label>
                   <input id="bn-email" type="email" required value={guestEmail} onChange={(e) => setGuestEmail(e.target.value)} />
                 </div>
+                <div className="field" style={{ gridColumn: "1 / -1" }}>
+                  <label htmlFor="bn-request">Special Requests</label>
+                  <textarea id="bn-request" rows={3} value={specialRequests} onChange={(e) => setSpecialRequests(e.target.value)} placeholder="Anniversary setup, dietary preferences, etc." />
+                </div>
 
                 <div style={{ gridColumn: "1 / -1", display: "flex", justifyContent: "flex-end", gap: "10px", marginTop: "6px" }}>
                   <button type="submit" className="btn btn-save btn-lg" disabled={savingBooking || (!!confirmedRef && !bookingComplete)}>
@@ -552,10 +639,20 @@ export function App() {
 
               <aside className="card" style={{ padding: "22px", gap: "10px" }}>
                 <h3 style={{ margin: 0, color: "var(--brand)" }}>Payment Summary</h3>
-                <div style={{ fontSize: "0.9rem", color: "var(--muted)" }}>
+                <div style={{ fontSize: "0.9rem", color: "var(--muted)", display: "flex", flexDirection: "column", gap: "5px" }}>
                   <div><strong>Room:</strong> {summary.room.name}</div>
                   <div><strong>Package:</strong> {summary.pkg.label}</div>
+                  <div><strong>Check-In:</strong> {formatSummaryDate(checkInDate)} at {checkInTime}</div>
+                  <div><strong>Check-Out:</strong> {formatSummaryDate(checkOutDate)} at {checkOutTime}</div>
                   <div><strong>Stay:</strong> {summary.nights} night(s)</div>
+                  <div><strong>Adults:</strong> {adults}</div>
+                  <div><strong>Children under 5:</strong> {childrenUnder5}</div>
+                  <div><strong>Children 5–12:</strong> {children5To12}</div>
+                  <div><strong>Extra guests 13+:</strong> {extraGuests13Plus}</div>
+                  <div><strong>Guest Name:</strong> {guestName.trim() || "Not entered"}</div>
+                  <div><strong>Phone:</strong> {guestPhone.trim() || "Not entered"}</div>
+                  <div><strong>Email:</strong> {guestEmail.trim() || "Not entered"}</div>
+                  <div><strong>Special Requests:</strong> {specialRequests.trim() || "None"}</div>
                 </div>
                 <hr style={{ border: 0, borderTop: "1px solid var(--border)", width: "100%" }} />
                 <div style={{ display: "flex", justifyContent: "space-between" }}><span>Room Charges</span><span>₹{summary.roomSubtotal.toLocaleString("en-IN")}</span></div>
@@ -602,32 +699,63 @@ export function App() {
             {lookupError && <p role="alert" style={{ color: "#b91c1c" }}>{lookupError}</p>}
 
             <div style={{ display: "grid", gap: "12px" }}>
-              {myBookings.map((booking) => (
-                <div key={booking.id} className="card" style={{ padding: "18px 20px", flexDirection: "row", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "12px" }}>
-                  <div>
-                    <strong style={{ color: "var(--brand)" }}>{booking.bookingCode}</strong> — {booking.roomName || booking.packageName}
-                    <div style={{ fontSize: "0.86rem", color: "var(--muted)" }}>
-                      {booking.checkInDate}{booking.checkOutDate ? ` → ${booking.checkOutDate}` : ""} • Payment: <strong>{booking.paymentStatus}</strong> • ₹{booking.amount.toLocaleString("en-IN")}
-                    </div>
-                  </div>
-                  <div style={{ display: "flex", gap: "8px" }}>
-                    {booking.paymentStatus === "Paid" ? (
-                      <button type="button" className="btn btn-view btn-sm" onClick={() => handleViewReceipt(booking.id)}>
-                        View Receipt
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        className="btn btn-create btn-sm"
-                        disabled={payingBookingId === booking.id}
-                        onClick={() => handlePayBooking(booking)}
-                      >
-                        {payingBookingId === booking.id ? "Opening..." : "Pay Now"}
-                      </button>
-                    )}
+              {myBookings.length === 0 && (
+                <div className="card" style={{ padding: "24px", color: "var(--muted)" }}>
+                  No bookings found for this email and phone number.
+                </div>
+              )}
+
+              {myBookings.filter((booking) => booking.paymentStatus === "Pending").length > 0 && (
+                <div style={{ marginBottom: "16px" }}>
+                  <h3 style={{ color: "#b45309", marginBottom: "10px" }}>Pending Payments</h3>
+                  <div style={{ display: "grid", gap: "12px" }}>
+                    {myBookings.filter((booking) => booking.paymentStatus === "Pending").map((booking) => (
+                      <div key={booking.id} className="card" style={{ padding: "18px 20px", display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: "12px" }}>
+                        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: "6px 18px", flex: 1, fontSize: "0.86rem" }}>
+                          <div><strong style={{ color: "var(--brand)" }}>{booking.bookingCode}</strong></div>
+                          <div><strong>Room:</strong> {booking.roomName || "—"}</div>
+                          <div><strong>Package:</strong> {booking.packageName || "—"}</div>
+                          <div><strong>Stay:</strong> {booking.checkInDate}{booking.checkOutDate ? ` → ${booking.checkOutDate}` : ""}</div>
+                          <div><strong>Time:</strong> {booking.checkInTime || "—"} / {booking.checkOutTime || "—"}</div>
+                          <div><strong>Guests:</strong> {booking.adults} adults, {booking.childrenUnder5} under 5, {booking.children5To12} aged 5–12, {booking.extraGuests13Plus} extra</div>
+                          <div><strong>Guest:</strong> {booking.guestName}</div>
+                          <div><strong>Contact:</strong> {booking.email} · {booking.phone}</div>
+                          <div><strong>Requests:</strong> {booking.specialRequests || "None"}</div>
+                          <div><strong>Amount:</strong> ₹{booking.amount.toLocaleString("en-IN")}</div>
+                        </div>
+                        <button type="button" className="btn btn-create btn-sm" disabled={payingBookingId === booking.id} onClick={() => handlePayBooking(booking)}>
+                          {payingBookingId === booking.id ? "Opening..." : "Pay Now"}
+                        </button>
+                      </div>
+                    ))}
                   </div>
                 </div>
-              ))}
+              )}
+
+              {myBookings.filter((booking) => booking.paymentStatus === "Paid").length > 0 && (
+                <div>
+                  <h3 style={{ color: "#15803d", marginBottom: "10px" }}>Paid / Confirmed Bookings</h3>
+                  <div style={{ display: "grid", gap: "12px" }}>
+                    {myBookings.filter((booking) => booking.paymentStatus === "Paid").map((booking) => (
+                      <div key={booking.id} className="card" style={{ padding: "18px 20px", display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: "12px" }}>
+                        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: "6px 18px", flex: 1, fontSize: "0.86rem" }}>
+                          <div><strong style={{ color: "var(--brand)" }}>{booking.bookingCode}</strong></div>
+                          <div><strong>Room:</strong> {booking.roomName || "—"}</div>
+                          <div><strong>Package:</strong> {booking.packageName || "—"}</div>
+                          <div><strong>Stay:</strong> {booking.checkInDate}{booking.checkOutDate ? ` → ${booking.checkOutDate}` : ""}</div>
+                          <div><strong>Time:</strong> {booking.checkInTime || "—"} / {booking.checkOutTime || "—"}</div>
+                          <div><strong>Guests:</strong> {booking.adults} adults, {booking.childrenUnder5} under 5, {booking.children5To12} aged 5–12, {booking.extraGuests13Plus} extra</div>
+                          <div><strong>Guest:</strong> {booking.guestName}</div>
+                          <div><strong>Contact:</strong> {booking.email} · {booking.phone}</div>
+                          <div><strong>Requests:</strong> {booking.specialRequests || "None"}</div>
+                          <div><strong>Amount:</strong> ₹{booking.amount.toLocaleString("en-IN")}</div>
+                        </div>
+                        <button type="button" className="btn btn-view btn-sm" onClick={() => handleViewReceipt(booking.id)}>View Receipt</button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         </section>

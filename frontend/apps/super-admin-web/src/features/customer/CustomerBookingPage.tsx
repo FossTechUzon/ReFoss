@@ -22,6 +22,14 @@ const PACKAGES = [
   { id: "summer", label: "Seasonal Advance Offer (10% Off)", multiplier: 0.9 },
 ];
 
+function formatSummaryDate(date: string) {
+  if (!date) return "Not selected";
+  const parsed = new Date(`${date}T00:00:00`);
+  return Number.isNaN(parsed.getTime())
+    ? date
+    : parsed.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
+}
+
 export function CustomerBookingPage({ initialRoomId, currentUser }: CustomerBookingPageProps) {
   const [roomId, setRoomId] = useState(initialRoomId || "poolside-deluxe");
   const [packageId, setPackageId] = useState("weekday");
@@ -266,10 +274,23 @@ export function CustomerBookingPage({ initialRoomId, currentUser }: CustomerBook
       {/* Payment Summary */}
       <aside className="card" style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
         <h3 style={{ margin: 0 }}>Payment Summary</h3>
-        <div style={{ fontSize: "0.9rem", color: "#475569" }}>
+        <div style={{ fontSize: "0.9rem", color: "#475569", display: "flex", flexDirection: "column", gap: "5px" }}>
           <div><strong>Room:</strong> {summary.room.name}</div>
           <div><strong>Package:</strong> {summary.pkg.label}</div>
+          <div><strong>Check-In:</strong> {formatSummaryDate(checkInDate)} at {checkInTime}</div>
+          <div><strong>Check-Out:</strong> {formatSummaryDate(checkOutDate)} at {checkOutTime}</div>
           <div><strong>Stay:</strong> {summary.nights} night(s)</div>
+          <div><strong>Adults:</strong> {adults}</div>
+          <div><strong>Children under 5:</strong> {childrenUnder5}</div>
+          <div><strong>Children 5–12:</strong> {children5To12}</div>
+          <div><strong>Extra guests 13+:</strong> {extraGuests13Plus}</div>
+          <div><strong>Guest Name:</strong> {guestName.trim() || "Not entered"}</div>
+          <div><strong>Phone:</strong> {guestPhone.trim() || "Not entered"}</div>
+          <div><strong>Email:</strong> {guestEmail.trim() || "Not entered"}</div>
+          <div>
+            <strong>Special Requests:</strong>{" "}
+            {specialRequests.trim() || "None"}
+          </div>
         </div>
         <hr style={{ border: 0, borderTop: "1px solid #e2e8f0", width: "100%" }} />
         <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.92rem" }}>
