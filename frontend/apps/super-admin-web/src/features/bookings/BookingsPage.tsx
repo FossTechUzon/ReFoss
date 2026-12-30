@@ -45,6 +45,12 @@ export function BookingsPage({ currentUser }: BookingsPageProps) {
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<BookingRecord | null>(null);
   const [receiptBooking, setReceiptBooking] = useState<BookingRecord | null>(null);
+  const [guestPricing, setGuestPricing] = useState({
+    adultPrice: 2000,
+    childUnder5Price: 0,
+    child5To12Price: 1000,
+    extraGuest13PlusPrice: 1500,
+  });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -87,6 +93,23 @@ export function BookingsPage({ currentUser }: BookingsPageProps) {
   });
 
   const [draft, setDraft] = useState<BookingDraft>(createEmptyDraft);
+
+  useEffect(() => {
+    fetch("/api/v1/modules/guest-pricing")
+      .then((res) => (res.ok ? res.json() : []))
+      .then((rows) => {
+        if (Array.isArray(rows) && rows.length > 0) {
+          const latest = rows[0];
+          setGuestPricing({
+            adultPrice: Number(latest.adultPrice ?? 2000),
+            childUnder5Price: Number(latest.childUnder5Price ?? 0),
+            child5To12Price: Number(latest.child5To12Price ?? 1000),
+            extraGuest13PlusPrice: Number(latest.extraGuest13PlusPrice ?? 1500),
+          });
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -532,53 +555,124 @@ export function BookingsPage({ currentUser }: BookingsPageProps) {
         title={`Payment Receipt — ${receiptBooking?.bookingCode ?? ""}`}
         onClose={() => setReceiptBooking(null)}
       >
-        {receiptBooking && (
-          <div style={{ display: "flex", flexDirection: "column", gap: "12px", fontSize: "0.94rem" }}>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px 16px" }}>
-              <div><strong>Booking ID:</strong> {receiptBooking.bookingCode}</div>
-              <div><strong>Status:</strong> {receiptBooking.status}</div>
-              <div><strong>Guest Name:</strong> {receiptBooking.guestName}</div>
-              <div><strong>Phone:</strong> {receiptBooking.phone || "—"}</div>
-              <div><strong>Email:</strong> {receiptBooking.email || "—"}</div>
-              <div><strong>Resort:</strong> {receiptBooking.resortName}</div>
-              <div><strong>Room:</strong> {receiptBooking.roomName || "—"}</div>
-              <div><strong>Package:</strong> {receiptBooking.packageName || "—"}</div>
-              <div><strong>Check-In:</strong> {formatDateDDMMYYYY(receiptBooking.checkInDate)}</div>
-              <div><strong>Check-Out:</strong> {formatDateDDMMYYYY(receiptBooking.checkOutDate ?? "")}</div>
-              <div><strong>Payment Mode:</strong> {receiptBooking.paymentMode}</div>
-              <div><strong>Payment Method:</strong> {receiptBooking.paymentMethod}</div>
-              <div><strong>Payment Status:</strong> {receiptBooking.paymentStatus}</div>
-              <div>
-                <strong>Amount Paid:</strong>{" "}
-                {receiptBooking.amount != null
-                  ? `${receiptBooking.currency ?? "INR"} ${Number(receiptBooking.amount).toLocaleString("en-IN")}`
-                  : "—"}
+        {receiptBooking && (() => {
+          let nights = 1;
+          if (receiptBooking.checkInDate && receiptBooking.checkOutDate) {
+            const diff =
+              (new Date(receiptBooking.checkOutDate).getTime() -
+                new Date(receiptBooking.checkInDate).getTime()) /
+              (1000 * 60 * 60 * 24);
+            if (diff >= 1) nights = Math.round(diff);
+          }
+          const adultCost = receiptBooking.adults * guestPricing.adultPrice * nights;
+          const u5Cost = receiptBooking.childrenUnder5 * guestPricing.childUnder5Price * nights;
+          const c512Cost = receiptBooking.children5To12 * guestPricing.child5To12Price * nights;
+          const e13Cost = receiptBooking.extraGuests13Plus * guestPricing.extraGuest13PlusPrice * nights;
+          const subtotal = adultCost + u5Cost + c512Cost + e13Cost;
+          const cgst = Math.round(subtotal * 0.06);
+          const sgst = Math.round(subtotal * 0.06);
+          const computedTotal = subtotal + cgst + sgst;
+          const displayTotal = receiptBooking.amount != null ? Number(receiptBooking.amount) : computedTotal;
+
+          return (
+            <div style={{ display: "flex", flexDirection: "column", gap: "12px", fontSize: "0.94rem" }}>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px 16px" }}>
+                <div><strong>Booking ID:</strong> {receiptBooking.bookingCode}</div>
+                <div><strong>Status:</strong> {receiptBooking.status}</div>
+                <div><strong>Guest Name:</strong> {receiptBooking.guestName}</div>
+                <div><strong>Phone:</strong> {receiptBooking.phone || "—"}</div>
+                <div><strong>Email:</strong> {receiptBooking.email || "—"}</div>
+                <div><strong>WhatsApp:</strong> {receiptBooking.whatsappNumber || "—"}</div>
+                <div><strong>Resort:</strong> {receiptBooking.resortName}</div>
+                <div><strong>Stay Duration:</strong> {nights} night(s)</div>
+                <div>
+                  <strong>Check-In:</strong> {formatDateDDMMYYYY(receiptBooking.checkInDate)}
+                  {receiptBooking.checkInTime ? ` at ${receiptBooking.checkInTime}` : ""}
+                </div>
+                <div>
+                  <strong>Check-Out:</strong> {formatDateDDMMYYYY(receiptBooking.checkOutDate ?? "")}
+                  {receiptBooking.checkOutTime ? ` at ${receiptBooking.checkOutTime}` : ""}
+                </div>
+                <div><strong>Payment Mode:</strong> {receiptBooking.paymentMode}</div>
+                <div><strong>Payment Method:</strong> {receiptBooking.paymentMethod}</div>
+                <div><strong>Payment Status:</strong> {receiptBooking.paymentStatus}</div>
+                <div><strong>Source:</strong> {receiptBooking.sourceDashboard || "—"}</div>
+                {receiptBooking.razorpayPaymentId && (
+                  <div><strong>Payment ID:</strong> {receiptBooking.razorpayPaymentId}</div>
+                )}
+                {receiptBooking.razorpayOrderId && (
+                  <div><strong>Order ID:</strong> {receiptBooking.razorpayOrderId}</div>
+                )}
+                {(receiptBooking.address || receiptBooking.city || receiptBooking.state) && (
+                  <div style={{ gridColumn: "1 / -1" }}>
+                    <strong>Address:</strong>{" "}
+                    {[receiptBooking.address, receiptBooking.city, receiptBooking.state, receiptBooking.country, receiptBooking.pincode]
+                      .filter(Boolean)
+                      .join(", ")}
+                  </div>
+                )}
+                <div style={{ gridColumn: "1 / -1" }}>
+                  <strong>Special Requests:</strong> {receiptBooking.specialRequests || "None"}
+                </div>
               </div>
-              {receiptBooking.razorpayPaymentId && (
-                <div><strong>Payment ID:</strong> {receiptBooking.razorpayPaymentId}</div>
-              )}
-              {receiptBooking.razorpayOrderId && (
-                <div><strong>Order ID:</strong> {receiptBooking.razorpayOrderId}</div>
-              )}
+
+              <hr style={{ border: 0, borderTop: "1px solid #e2e8f0", margin: "4px 0" }} />
+
+              <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+                <div style={{ display: "flex", justifyContent: "space-between" }}>
+                  <span>Adults ({receiptBooking.adults} × ₹{guestPricing.adultPrice.toLocaleString("en-IN")} × {nights}n)</span>
+                  <span>₹{adultCost.toLocaleString("en-IN")}</span>
+                </div>
+                <div style={{ display: "flex", justifyContent: "space-between" }}>
+                  <span>Children &lt; 5 yrs ({receiptBooking.childrenUnder5} × ₹{guestPricing.childUnder5Price.toLocaleString("en-IN")} × {nights}n)</span>
+                  <span>₹{u5Cost.toLocaleString("en-IN")}</span>
+                </div>
+                <div style={{ display: "flex", justifyContent: "space-between" }}>
+                  <span>Children 5–12 yrs ({receiptBooking.children5To12} × ₹{guestPricing.child5To12Price.toLocaleString("en-IN")} × {nights}n)</span>
+                  <span>₹{c512Cost.toLocaleString("en-IN")}</span>
+                </div>
+                <div style={{ display: "flex", justifyContent: "space-between" }}>
+                  <span>Extra Guests 13+ ({receiptBooking.extraGuests13Plus} × ₹{guestPricing.extraGuest13PlusPrice.toLocaleString("en-IN")} × {nights}n)</span>
+                  <span>₹{e13Cost.toLocaleString("en-IN")}</span>
+                </div>
+                <hr style={{ border: 0, borderTop: "1px solid #e2e8f0", margin: "2px 0" }} />
+                <div style={{ display: "flex", justifyContent: "space-between" }}>
+                  <span>Subtotal</span>
+                  <span>₹{subtotal.toLocaleString("en-IN")}</span>
+                </div>
+                <div style={{ display: "flex", justifyContent: "space-between" }}>
+                  <span>CGST (6%)</span>
+                  <span>₹{cgst.toLocaleString("en-IN")}</span>
+                </div>
+                <div style={{ display: "flex", justifyContent: "space-between" }}>
+                  <span>SGST (6%)</span>
+                  <span>₹{sgst.toLocaleString("en-IN")}</span>
+                </div>
+                <div style={{ display: "flex", justifyContent: "space-between", fontWeight: 700, fontSize: "1.05rem", marginTop: "4px" }}>
+                  <span>Total Amount Paid</span>
+                  <span>{receiptBooking.currency ?? "INR"} {displayTotal.toLocaleString("en-IN")}</span>
+                </div>
+              </div>
+
+              <div className="modal-footer">
+                <button
+                  type="button"
+                  className="btn btn-cancel btn-md"
+                  onClick={() => setReceiptBooking(null)}
+                >
+                  Close
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-save btn-md"
+                  onClick={() => window.print()}
+                >
+                  Print Receipt
+                </button>
+              </div>
             </div>
-            <div className="modal-footer">
-              <button
-                type="button"
-                className="btn btn-cancel btn-md"
-                onClick={() => setReceiptBooking(null)}
-              >
-                Close
-              </button>
-              <button
-                type="button"
-                className="btn btn-save btn-md"
-                onClick={() => window.print()}
-              >
-                Print Receipt
-              </button>
-            </div>
-          </div>
-        )}
+          );
+        })()}
       </Modal>
     </section>
   );

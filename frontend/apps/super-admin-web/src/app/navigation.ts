@@ -26,6 +26,7 @@ export const MASTER_SUB_NAV: MasterNavItem[] = [
   { id: "geography", label: "Locations" },
   { id: "plans", label: "Plans" },
   { id: "departments", label: "Departments" },
+  { id: "guest-pricing", label: "Guest Pricing" },
   { id: "roles", label: "Designation" },
   { id: "tax-mapping", label: "Tax Mapping" },
 ];

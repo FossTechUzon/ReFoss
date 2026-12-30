@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { INITIAL_MASTERS_STATE } from "./data/initialMastersData";
 import { GeographyMasterPage } from "./pages/GeographyMasterPage";
+import { GuestPricingPage } from "./pages/GuestPricingPage";
 import { RolesMasterPage } from "./pages/RolesMasterPage";
 import { SimpleLookupMasterPage } from "./pages/SimpleLookupMasterPage";
 import { SubscriptionPlansPage } from "./pages/SubscriptionPlansPage";
@@ -433,6 +434,8 @@ export function MastersPage({ activeTab }: MastersPageProps) {
           ]}
         />
       )}
+
+      {activeTab === "guest-pricing" && <GuestPricingPage />}
 
       {activeTab === "tax-mapping" && (
         <TaxMappingPage

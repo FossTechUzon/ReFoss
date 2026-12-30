@@ -8,6 +8,7 @@ export type MasterTabId =
   | "plans"
   | "roles"
   | "departments"
+  | "guest-pricing"
   | "tax-mapping";
 
 export type BillingCycle = "Monthly" | "Quarterly" | "Yearly";

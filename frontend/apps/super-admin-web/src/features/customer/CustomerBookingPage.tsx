@@ -30,9 +30,21 @@ function formatSummaryDate(date: string) {
     : parsed.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
 }
 
+function CustomerBookingSummaryRow({ icon, label, value }: { icon: string; label: string; value: string }) {
+  return (
+    <div className="customer-booking-summary__row">
+      <div className="customer-booking-summary__label">
+        <span className="customer-booking-summary__icon" aria-hidden="true">{icon}</span>
+        <span>{label}</span>
+      </div>
+      <span className="customer-booking-summary__value">{value}</span>
+    </div>
+  );
+}
+
 export function CustomerBookingPage({ initialRoomId, currentUser }: CustomerBookingPageProps) {
-  const [roomId, setRoomId] = useState(initialRoomId || "poolside-deluxe");
-  const [packageId, setPackageId] = useState("weekday");
+  const roomId = initialRoomId || "poolside-deluxe";
+  const packageId = "weekday";
   const [checkInDate, setCheckInDate] = useState("");
   const [checkInTime, setCheckInTime] = useState("12:00 PM");
   const [checkOutDate, setCheckOutDate] = useState("");
@@ -147,182 +159,150 @@ export function CustomerBookingPage({ initialRoomId, currentUser }: CustomerBook
   }
 
   return (
-    <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 2fr) minmax(280px, 1fr)", gap: "20px", alignItems: "start" }}>
-      <form className="card form-grid" onSubmit={handleSubmit}>
-        <h3 style={{ gridColumn: "1 / -1", margin: "0 0 4px" }}>Book Your Stay at Reoss</h3>
-
+    <div className="admin-customer-booking">
+      <div className="admin-customer-booking__layout">
+      <form className="admin-customer-booking__form" onSubmit={handleSubmit}>
         {confirmedRef && (
-          <div
-            style={{
-              gridColumn: "1 / -1",
-              padding: "12px 14px",
-              borderRadius: "8px",
-              background: "#dcfce7",
-              color: "#166534",
-              border: "1px solid #86efac",
-              fontWeight: 600,
-            }}
-          >
+          <div className="admin-customer-booking__alert admin-customer-booking__alert--success">
             {paymentComplete
               ? `Booking paid and confirmed. Reference: ${confirmedRef}`
               : `Booking saved. Reference: ${confirmedRef}. Complete payment in the Razorpay checkout.`}
           </div>
         )}
         {bookingError && (
-          <p role="alert" style={{ gridColumn: "1 / -1", margin: 0, color: "#b91c1c" }}>
+          <p role="alert" className="admin-customer-booking__alert admin-customer-booking__alert--error">
             {bookingError}
           </p>
         )}
         {savedBooking && !paymentComplete && (
-          <button type="button" className="btn btn-create" onClick={() => void handleRetryPayment()} disabled={saving}>
-            {saving ? "Opening checkout..." : "Retry Payment"}
-          </button>
+          <div className="admin-customer-booking__retry">
+            <button type="button" className="btn btn-create" onClick={() => void handleRetryPayment()} disabled={saving}>
+              {saving ? "Opening checkout..." : "Retry Payment"}
+            </button>
+          </div>
         )}
 
-        <div className="form-field">
-          <label htmlFor="bk-room">Accommodation Category</label>
-          <select id="bk-room" className="select" value={roomId} onChange={(e) => setRoomId(e.target.value)}>
-            {ROOM_OPTIONS.map((r) => (
-              <option key={r.id} value={r.id}>{r.name}</option>
-            ))}
-          </select>
+        <div className="admin-customer-booking__heading">
+          <span className="admin-customer-booking__step">Step 01</span>
+          <h2>Reservation Details</h2>
         </div>
 
-        <div className="form-field">
-          <label htmlFor="bk-pkg">Resort Package</label>
-          <select id="bk-pkg" className="select" value={packageId} onChange={(e) => setPackageId(e.target.value)}>
-            {PACKAGES.map((p) => (
-              <option key={p.id} value={p.id}>{p.label}</option>
-            ))}
-          </select>
-        </div>
+        <section className="admin-customer-booking__section">
+          <h3>Check-In &amp; Check-Out</h3>
+          <div className="admin-customer-booking__fields">
+            <div className="admin-customer-booking__field">
+              <label htmlFor="bk-checkin">Check-In Date *</label>
+              <input id="bk-checkin" type="date" required value={checkInDate} onChange={(e) => setCheckInDate(e.target.value)} />
+            </div>
+            <div className="admin-customer-booking__field">
+              <label htmlFor="bk-checkin-time">Check-In Time</label>
+              <select id="bk-checkin-time" value={checkInTime} onChange={(e) => setCheckInTime(e.target.value)}>
+                <option value="12:00 PM">12:00 PM</option>
+                <option value="01:00 PM">01:00 PM</option>
+                <option value="02:00 PM">02:00 PM</option>
+              </select>
+            </div>
+            <div className="admin-customer-booking__field">
+              <label htmlFor="bk-checkout">Check-Out Date *</label>
+              <input id="bk-checkout" type="date" required value={checkOutDate} onChange={(e) => setCheckOutDate(e.target.value)} />
+            </div>
+            <div className="admin-customer-booking__field">
+              <label htmlFor="bk-checkout-time">Check-Out Time</label>
+              <select id="bk-checkout-time" value={checkOutTime} onChange={(e) => setCheckOutTime(e.target.value)}>
+                <option value="10:00 AM">10:00 AM</option>
+                <option value="11:00 AM">11:00 AM</option>
+              </select>
+            </div>
+          </div>
+        </section>
 
-        <div className="form-field">
-          <label htmlFor="bk-checkin">Check-In Date</label>
-          <input id="bk-checkin" type="date" className="input" required value={checkInDate} onChange={(e) => setCheckInDate(e.target.value)} />
-        </div>
+        <section className="admin-customer-booking__section">
+          <h3>Number of Guests</h3>
+          <div className="admin-customer-booking__fields admin-customer-booking__fields--guests">
+            <div className="admin-customer-booking__field">
+              <label htmlFor="bk-adults">Adults</label>
+              <input id="bk-adults" type="number" min={1} max={6} value={adults} onChange={(e) => setAdults(Number(e.target.value))} />
+            </div>
+            <div className="admin-customer-booking__field">
+              <label htmlFor="bk-c5">Children &lt; 5 yrs</label>
+              <input id="bk-c5" type="number" min={0} max={6} value={childrenUnder5} onChange={(e) => setChildrenUnder5(Number(e.target.value))} />
+            </div>
+            <div className="admin-customer-booking__field">
+              <label htmlFor="bk-c12">Children 5–12 yrs</label>
+              <input id="bk-c12" type="number" min={0} max={6} value={children5To12} onChange={(e) => setChildren5To12(Number(e.target.value))} />
+            </div>
+            <div className="admin-customer-booking__field">
+              <label htmlFor="bk-e13">Extra Guests 13+</label>
+              <input id="bk-e13" type="number" min={0} max={6} value={extraGuests13Plus} onChange={(e) => setExtraGuests13Plus(Number(e.target.value))} />
+            </div>
+          </div>
+        </section>
 
-        <div className="form-field">
-          <label htmlFor="bk-checkin-time">Check-In Slot</label>
-          <select id="bk-checkin-time" className="select" value={checkInTime} onChange={(e) => setCheckInTime(e.target.value)}>
-            <option value="12:00 PM">12:00 PM</option>
-            <option value="01:00 PM">01:00 PM</option>
-            <option value="02:00 PM">02:00 PM</option>
-          </select>
-        </div>
+        <section className="admin-customer-booking__section">
+          <h3>Guest Details</h3>
+          <div className="admin-customer-booking__fields">
+            <div className="admin-customer-booking__field">
+              <label htmlFor="bk-name">Full Name *</label>
+              <input id="bk-name" type="text" required value={guestName} onChange={(e) => setGuestName(e.target.value)} />
+            </div>
+            <div className="admin-customer-booking__field">
+              <label htmlFor="bk-phone">Phone Number *</label>
+              <input id="bk-phone" type="tel" required value={guestPhone} onChange={(e) => setGuestPhone(e.target.value)} />
+            </div>
+            <div className="admin-customer-booking__field admin-customer-booking__field--wide">
+              <label htmlFor="bk-email">Email Address *</label>
+              <input id="bk-email" type="email" required value={guestEmail} onChange={(e) => setGuestEmail(e.target.value)} />
+            </div>
+            <div className="admin-customer-booking__field admin-customer-booking__field--wide">
+              <label htmlFor="bk-req">Special Requests</label>
+              <textarea id="bk-req" rows={3} placeholder="Anniversary setup, dietary preferences, etc." value={specialRequests} onChange={(e) => setSpecialRequests(e.target.value)} />
+            </div>
+          </div>
+        </section>
 
-        <div className="form-field">
-          <label htmlFor="bk-checkout">Check-Out Date</label>
-          <input id="bk-checkout" type="date" className="input" required value={checkOutDate} onChange={(e) => setCheckOutDate(e.target.value)} />
-        </div>
-
-        <div className="form-field">
-          <label htmlFor="bk-checkout-time">Check-Out Slot</label>
-          <select id="bk-checkout-time" className="select" value={checkOutTime} onChange={(e) => setCheckOutTime(e.target.value)}>
-            <option value="10:00 AM">10:00 AM</option>
-            <option value="11:00 AM">11:00 AM</option>
-          </select>
-        </div>
-
-        <div className="form-field">
-          <label htmlFor="bk-adults">Adults (Base 2 Included)</label>
-          <input id="bk-adults" type="number" min={1} max={6} className="input" value={adults} onChange={(e) => setAdults(Number(e.target.value))} />
-        </div>
-
-        <div className="form-field">
-          <label htmlFor="bk-c5">Children &lt; 5 yrs (Free)</label>
-          <input id="bk-c5" type="number" min={0} max={6} className="input" value={childrenUnder5} onChange={(e) => setChildrenUnder5(Number(e.target.value))} />
-        </div>
-
-        <div className="form-field">
-          <label htmlFor="bk-c12">Children 5–12 yrs (₹1,000/night)</label>
-          <input id="bk-c12" type="number" min={0} max={6} className="input" value={children5To12} onChange={(e) => setChildren5To12(Number(e.target.value))} />
-        </div>
-
-        <div className="form-field">
-          <label htmlFor="bk-e13">Extra Guests 13+ (₹1,500/night)</label>
-          <input id="bk-e13" type="number" min={0} max={6} className="input" value={extraGuests13Plus} onChange={(e) => setExtraGuests13Plus(Number(e.target.value))} />
-        </div>
-
-        <div className="form-field">
-          <label htmlFor="bk-name">Full Name</label>
-          <input id="bk-name" type="text" className="input" required placeholder="Guest full name" value={guestName} onChange={(e) => setGuestName(e.target.value)} />
-        </div>
-
-        <div className="form-field">
-          <label htmlFor="bk-phone">Phone Number</label>
-          <input id="bk-phone" type="tel" className="input" required placeholder="+91 98XXXXXXXX" value={guestPhone} onChange={(e) => setGuestPhone(e.target.value)} />
-        </div>
-
-        <div className="form-field form-field-full">
-          <label htmlFor="bk-email">Email Address</label>
-          <input id="bk-email" type="email" className="input" required placeholder="guest@example.com" value={guestEmail} onChange={(e) => setGuestEmail(e.target.value)} />
-        </div>
-
-        <div className="form-field form-field-full">
-          <label htmlFor="bk-req">Special Requests</label>
-          <textarea id="bk-req" className="textarea" rows={3} placeholder="Anniversary setup, dietary preferences, etc." value={specialRequests} onChange={(e) => setSpecialRequests(e.target.value)} />
-        </div>
-
-        <div className="modal-footer">
-          <button type="submit" className="btn btn-save btn-md" disabled={saving || (!!savedBooking && !paymentComplete)}>
+        <div className="admin-customer-booking__actions">
+          <button type="submit" className="admin-customer-booking__submit" disabled={saving || (!!savedBooking && !paymentComplete)}>
             {saving ? "Saving booking..." : "Confirm Booking & Pay"}
           </button>
         </div>
       </form>
 
       {/* Payment Summary */}
-      <aside className="card" style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
-        <h3 style={{ margin: 0 }}>Payment Summary</h3>
-        <div style={{ fontSize: "0.9rem", color: "#475569", display: "flex", flexDirection: "column", gap: "5px" }}>
-          <div><strong>Room:</strong> {summary.room.name}</div>
-          <div><strong>Package:</strong> {summary.pkg.label}</div>
-          <div><strong>Check-In:</strong> {formatSummaryDate(checkInDate)} at {checkInTime}</div>
-          <div><strong>Check-Out:</strong> {formatSummaryDate(checkOutDate)} at {checkOutTime}</div>
-          <div><strong>Stay:</strong> {summary.nights} night(s)</div>
-          <div><strong>Adults:</strong> {adults}</div>
-          <div><strong>Children under 5:</strong> {childrenUnder5}</div>
-          <div><strong>Children 5–12:</strong> {children5To12}</div>
-          <div><strong>Extra guests 13+:</strong> {extraGuests13Plus}</div>
-          <div><strong>Guest Name:</strong> {guestName.trim() || "Not entered"}</div>
-          <div><strong>Phone:</strong> {guestPhone.trim() || "Not entered"}</div>
-          <div><strong>Email:</strong> {guestEmail.trim() || "Not entered"}</div>
-          <div>
-            <strong>Special Requests:</strong>{" "}
-            {specialRequests.trim() || "None"}
+      <aside className="admin-customer-booking__summary">
+        <div className="admin-customer-booking__summary-heading">
+          <span className="admin-customer-booking__step">Your Selection</span>
+          <h2>Booking Summary</h2>
+        </div>
+        <div className="admin-customer-booking__summary-details">
+          <CustomerBookingSummaryRow icon="▦" label="Check-in" value={`${formatSummaryDate(checkInDate)}, ${checkInTime}`} />
+          <CustomerBookingSummaryRow icon="▦" label="Check-out" value={`${formatSummaryDate(checkOutDate)}, ${checkOutTime}`} />
+          <CustomerBookingSummaryRow icon="◷" label="Stay duration" value={`${summary.nights} night(s)`} />
+          <CustomerBookingSummaryRow icon="♙" label="Adults" value={String(adults)} />
+          <CustomerBookingSummaryRow icon="♧" label="Children under 5" value={String(childrenUnder5)} />
+          <CustomerBookingSummaryRow icon="♧" label="Children 5–12" value={String(children5To12)} />
+          <CustomerBookingSummaryRow icon="♙" label="Extra guests 13+" value={String(extraGuests13Plus)} />
+          <CustomerBookingSummaryRow icon="♙" label="Guest name" value={guestName.trim() || "Not entered"} />
+          <CustomerBookingSummaryRow icon="☎" label="Phone" value={guestPhone.trim() || "Not entered"} />
+          <CustomerBookingSummaryRow icon="✉" label="Email" value={guestEmail.trim() || "Not entered"} />
+          <CustomerBookingSummaryRow icon="≡" label="Special requests" value={specialRequests.trim() || "None"} />
+        </div>
+        <div className="admin-customer-booking__charges">
+          <div><span>Room Charges</span><span>₹{summary.roomSubtotal.toLocaleString("en-IN")}</span></div>
+          {summary.extraChildCost > 0 && (
+            <div><span>Children (5–12 yrs)</span><span>₹{summary.extraChildCost.toLocaleString("en-IN")}</span></div>
+          )}
+          {summary.extraAdultCost > 0 && (
+            <div><span>Extra Guests (13+)</span><span>₹{summary.extraAdultCost.toLocaleString("en-IN")}</span></div>
+          )}
+          <div><span>CGST (6%)</span><span>₹{summary.cgst.toLocaleString("en-IN")}</span></div>
+          <div><span>SGST (6%)</span><span>₹{summary.sgst.toLocaleString("en-IN")}</span></div>
+          <div className="admin-customer-booking__total">
+            <span>Total Payable</span>
+            <span>₹{summary.total.toLocaleString("en-IN")}</span>
           </div>
-        </div>
-        <hr style={{ border: 0, borderTop: "1px solid #e2e8f0", width: "100%" }} />
-        <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.92rem" }}>
-          <span>Room Charges</span>
-          <span>₹{summary.roomSubtotal.toLocaleString("en-IN")}</span>
-        </div>
-        {summary.extraChildCost > 0 && (
-          <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.92rem" }}>
-            <span>Children (5–12 yrs)</span>
-            <span>₹{summary.extraChildCost.toLocaleString("en-IN")}</span>
-          </div>
-        )}
-        {summary.extraAdultCost > 0 && (
-          <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.92rem" }}>
-            <span>Extra Guests (13+)</span>
-            <span>₹{summary.extraAdultCost.toLocaleString("en-IN")}</span>
-          </div>
-        )}
-        <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.92rem" }}>
-          <span>CGST (6%)</span>
-          <span>₹{summary.cgst.toLocaleString("en-IN")}</span>
-        </div>
-        <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.92rem" }}>
-          <span>SGST (6%)</span>
-          <span>₹{summary.sgst.toLocaleString("en-IN")}</span>
-        </div>
-        <hr style={{ border: 0, borderTop: "1px solid #e2e8f0", width: "100%" }} />
-        <div style={{ display: "flex", justifyContent: "space-between", fontSize: "1.08rem", fontWeight: 700, color: "#0f172a" }}>
-          <span>Total Payable</span>
-          <span>₹{summary.total.toLocaleString("en-IN")}</span>
         </div>
       </aside>
+      </div>
     </div>
   );
 }

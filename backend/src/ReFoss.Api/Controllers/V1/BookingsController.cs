@@ -1,5 +1,7 @@
+using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Net.Mail;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -107,6 +109,7 @@ public class BookingsController : ControllerBase
 
         _db.Bookings.Add(booking);
         await _db.SaveChangesAsync(ct);
+        await SendBookingReceiptEmailAsync(booking, ct);
         return CreatedAtAction(nameof(GetAll), new { id = booking.Id }, booking);
     }
 
@@ -143,6 +146,7 @@ public class BookingsController : ControllerBase
         booking.UpdatedBy = request.CreatedByUserId;
 
         await _db.SaveChangesAsync(ct);
+        await SendBookingReceiptEmailAsync(booking, ct);
         return Ok(booking);
     }
 
@@ -253,7 +257,99 @@ public class BookingsController : ControllerBase
         }
 
         await _db.SaveChangesAsync(ct);
+        await SendBookingReceiptEmailAsync(booking, ct);
         return Ok(booking);
+    }
+
+    private async Task SendBookingReceiptEmailAsync(Booking booking, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(booking.Email)) return;
+        var host = _configuration["Smtp:Host"];
+        if (string.IsNullOrWhiteSpace(host)) return;
+
+        try
+        {
+            var port = int.TryParse(_configuration["Smtp:Port"], out var p) ? p : 587;
+            var username = _configuration["Smtp:Username"];
+            var password = _configuration["Smtp:Password"];
+            var fromEmail = _configuration["Smtp:FromEmail"] ?? username ?? "noreply@refoss.app";
+            var fromName = _configuration["Smtp:FromName"] ?? "ReFoss Resort";
+            var enableSsl = !bool.TryParse(_configuration["Smtp:EnableSsl"], out var ssl) || ssl;
+
+            decimal adultPrice = 2000m, u5Price = 0m, c512Price = 1000m, e13Price = 1500m;
+            var pricingRow = await _db.ModuleRecords
+                .Where(m => !m.IsDeleted && m.ModuleKey == "guest-pricing")
+                .OrderByDescending(m => m.CreatedAtUtc)
+                .FirstOrDefaultAsync(ct);
+            if (pricingRow is not null)
+            {
+                using var doc = JsonDocument.Parse(pricingRow.DataJson);
+                var root = doc.RootElement;
+                if (root.TryGetProperty("adultPrice", out var ap) && ap.TryGetDecimal(out var av)) adultPrice = av;
+                if (root.TryGetProperty("childUnder5Price", out var u5) && u5.TryGetDecimal(out var u5v)) u5Price = u5v;
+                if (root.TryGetProperty("child5To12Price", out var c5) && c5.TryGetDecimal(out var c5v)) c512Price = c5v;
+                if (root.TryGetProperty("extraGuest13PlusPrice", out var e13) && e13.TryGetDecimal(out var e13v)) e13Price = e13v;
+            }
+
+            var nights = 1;
+            if (booking.CheckOutDate.HasValue)
+            {
+                var diff = booking.CheckOutDate.Value.DayNumber - booking.CheckInDate.DayNumber;
+                if (diff >= 1) nights = diff;
+            }
+
+            var adultCost = booking.Adults * adultPrice * nights;
+            var u5Cost = booking.ChildrenUnder5 * u5Price * nights;
+            var c512Cost = booking.Children5To12 * c512Price * nights;
+            var e13Cost = booking.ExtraGuests13Plus * e13Price * nights;
+            var subtotal = adultCost + u5Cost + c512Cost + e13Cost;
+            var cgst = Math.Round(subtotal * 0.06m);
+            var sgst = Math.Round(subtotal * 0.06m);
+            var total = booking.Amount > 0 ? booking.Amount : (subtotal + cgst + sgst);
+
+            var html = $@"
+                <div style='font-family:Arial,sans-serif;max-width:600px;margin:0 auto;border:1px solid #e2e8f0;border-radius:10px;padding:24px;'>
+                  <h2 style='color:#0c4a6e;margin-top:0;'>Booking &amp; Payment Receipt — {booking.BookingCode}</h2>
+                  <p>Hi {WebUtility.HtmlEncode(booking.GuestName)}, thank you for booking with {WebUtility.HtmlEncode(booking.ResortName)}.</p>
+                  <table style='width:100%;border-collapse:collapse;font-size:14px;margin-top:12px;'>
+                    <tr><td><strong>Booking ID:</strong> {booking.BookingCode}</td><td><strong>Status:</strong> {booking.Status}</td></tr>
+                    <tr><td><strong>Check-In:</strong> {booking.CheckInDate} {booking.CheckInTime}</td><td><strong>Check-Out:</strong> {booking.CheckOutDate} {booking.CheckOutTime}</td></tr>
+                    <tr><td><strong>Phone:</strong> {WebUtility.HtmlEncode(booking.Phone)}</td><td><strong>Payment Status:</strong> {booking.PaymentStatus}</td></tr>
+                    <tr><td colspan='2'><strong>Special Requests:</strong> {WebUtility.HtmlEncode(booking.SpecialRequests ?? "None")}</td></tr>
+                  </table>
+                  <hr style='border:0;border-top:1px solid #e2e8f0;margin:16px 0;' />
+                  <table style='width:100%;border-collapse:collapse;font-size:14px;'>
+                    <tr><td>Adults ({booking.Adults} × ₹{adultPrice:N0} × {nights}n)</td><td style='text-align:right;'>₹{adultCost:N0}</td></tr>
+                    <tr><td>Children &lt; 5 yrs ({booking.ChildrenUnder5} × ₹{u5Price:N0} × {nights}n)</td><td style='text-align:right;'>₹{u5Cost:N0}</td></tr>
+                    <tr><td>Children 5–12 yrs ({booking.Children5To12} × ₹{c512Price:N0} × {nights}n)</td><td style='text-align:right;'>₹{c512Cost:N0}</td></tr>
+                    <tr><td>Extra Guests 13+ ({booking.ExtraGuests13Plus} × ₹{e13Price:N0} × {nights}n)</td><td style='text-align:right;'>₹{e13Cost:N0}</td></tr>
+                    <tr><td>Subtotal</td><td style='text-align:right;'>₹{subtotal:N0}</td></tr>
+                    <tr><td>CGST (6%)</td><td style='text-align:right;'>₹{cgst:N0}</td></tr>
+                    <tr><td>SGST (6%)</td><td style='text-align:right;'>₹{sgst:N0}</td></tr>
+                    <tr style='font-weight:bold;font-size:16px;'><td>Total Amount</td><td style='text-align:right;'>{booking.Currency} {total:N0}</td></tr>
+                  </table>
+                </div>";
+
+            using var message = new MailMessage
+            {
+                From = new MailAddress(fromEmail, fromName),
+                Subject = $"ReFoss Booking & Payment Receipt — {booking.BookingCode}",
+                Body = html,
+                IsBodyHtml = true,
+            };
+            message.To.Add(booking.Email);
+
+            using var smtp = new SmtpClient(host, port) { EnableSsl = enableSsl };
+            if (!string.IsNullOrWhiteSpace(username) && !string.IsNullOrWhiteSpace(password))
+            {
+                smtp.Credentials = new NetworkCredential(username, password);
+            }
+            await smtp.SendMailAsync(message, ct);
+        }
+        catch
+        {
+            // Never fail booking creation/verification if SMTP is not configured or unreachable.
+        }
     }
 
     [HttpGet("invoices")]
@@ -308,10 +404,16 @@ public class BookingsController : ControllerBase
             ResortName: invoice.ResortName,
             RoomName: invoice.RoomName,
             PackageName: invoice.PackageName,
-            CheckInDate: invoice.CheckInDate,
-            CheckOutDate: invoice.CheckOutDate,
-            Adults: invoice.Adults,
-            Children: invoice.Children,
+            CheckInDate: booking.CheckInDate,
+            CheckInTime: booking.CheckInTime,
+            CheckOutDate: booking.CheckOutDate,
+            CheckOutTime: booking.CheckOutTime,
+            Adults: booking.Adults,
+            Children: booking.Children,
+            ChildrenUnder5: booking.ChildrenUnder5,
+            Children5To12: booking.Children5To12,
+            ExtraGuests13Plus: booking.ExtraGuests13Plus,
+            SpecialRequests: booking.SpecialRequests,
             GeneratedAtUtc: invoice.CreatedAtUtc));
     }
 
@@ -471,7 +573,13 @@ public sealed record RazorpayReceiptResponse(
     string? RoomName,
     string? PackageName,
     DateOnly CheckInDate,
+    string? CheckInTime,
     DateOnly? CheckOutDate,
+    string? CheckOutTime,
     int Adults,
     int Children,
+    int ChildrenUnder5,
+    int Children5To12,
+    int ExtraGuests13Plus,
+    string? SpecialRequests,
     DateTime GeneratedAtUtc);

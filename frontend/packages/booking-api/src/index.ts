@@ -230,9 +230,15 @@ export interface PaymentReceipt {
   roomName: string | null;
   packageName: string | null;
   checkInDate: string;
+  checkInTime: string | null;
   checkOutDate: string | null;
+  checkOutTime: string | null;
   adults: number;
   children: number;
+  childrenUnder5: number;
+  children5To12: number;
+  extraGuests13Plus: number;
+  specialRequests: string | null;
   generatedAtUtc: string;
 }
 
